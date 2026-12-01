@@ -1,8 +1,8 @@
 /**
  * BoardView - what the scoreboard shows, as display strings and flags.
  *
- * Components render only this type. A producer fills it: today the legacy
- * adapter (`legacyAdapter.ts`), later the selector over the contract store.
+ * Components render only this type. The selector over the contract store
+ * (`selectBoardView.ts`) fills it.
  * Nothing here is a copy of a wire or reducer type; every field is something
  * a component puts on screen or a flag that picks how it is put there.
  */
