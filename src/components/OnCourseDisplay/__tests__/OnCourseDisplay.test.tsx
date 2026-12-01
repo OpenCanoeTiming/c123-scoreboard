@@ -1,17 +1,8 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
-import { OnCourseDisplay as OnCourseDisplayComponent } from '../OnCourseDisplay'
-import { toOnCourseRowView } from '@/view/legacyAdapter'
-
-type OnCourseCompetitor = Parameters<typeof toOnCourseRowView>[0]
-
-// Renders legacy competitors through the legacy adapter
-function OnCourseDisplay({
-  competitors,
-  ...props
-}: { competitors: OnCourseCompetitor[]; visible?: boolean; excludeBib?: string }) {
-  return <OnCourseDisplayComponent competitors={competitors.map(toOnCourseRowView)} {...props} />
-}
+import { OnCourseDisplay } from '../OnCourseDisplay'
+import type { OnCourseRowView } from '@/view/boardView'
+import { miss, onCourseRow, penalty, touch } from '@/test/views'
 
 // Mock useLayout hook
 vi.mock('@/hooks', () => ({
@@ -26,28 +17,20 @@ vi.mock('@/hooks', () => ({
 }))
 
 /**
- * Factory function to create test competitor data
+ * Factory for an on-course row as the producer fills it
  */
 function createCompetitor(
-  overrides: Partial<OnCourseCompetitor> = {}
-): OnCourseCompetitor {
-  return {
+  overrides: Partial<OnCourseRowView> = {}
+): OnCourseRowView {
+  return onCourseRow({
     bib: '42',
     name: 'NOVAK Jiri',
-    club: 'USK Praha',
-    nat: 'CZE',
-    raceId: 'R1',
-    time: '95.50',
-    total: '97.50',
-    pen: 2,
-    gates: '0,0,2,0,0',
-    dtStart: '2025-12-28T10:00:00',
-    dtFinish: null,
-    ttbDiff: '-1.50',
-    ttbName: 'PRSKAVEC Jiri',
-    rank: 1,
+    time: '97.50',
+    ...penalty(2),
+    gatePenalties: [touch(3)],
+    racing: true,
     ...overrides,
-  }
+  })
 }
 
 /**
@@ -117,7 +100,7 @@ describe('OnCourseDisplay', () => {
     })
 
     it('renders time for each competitor', () => {
-      const competitors = [createCompetitor({ total: '95.50' })]
+      const competitors = [createCompetitor({ time: '95.50' })]
       render(<OnCourseDisplay competitors={competitors} />)
 
       expect(screen.getByText('95.50')).toBeInTheDocument()
@@ -127,9 +110,9 @@ describe('OnCourseDisplay', () => {
   describe('filtering', () => {
     it('excludes competitor with excludeBib', () => {
       const competitors = [
-        createCompetitor({ bib: '101', gates: '' }),
-        createCompetitor({ bib: '102', gates: '' }),
-        createCompetitor({ bib: '103', gates: '' }),
+        createCompetitor({ bib: '101', gatePenalties: [] }),
+        createCompetitor({ bib: '102', gatePenalties: [] }),
+        createCompetitor({ bib: '103', gatePenalties: [] }),
       ]
       render(<OnCourseDisplay competitors={competitors} excludeBib="102" />)
 
@@ -156,8 +139,8 @@ describe('OnCourseDisplay', () => {
       // When there are 2+ competitors and one is the current (excluded),
       // OnCourseDisplay should show the remaining competitors
       const competitors = [
-        createCompetitor({ bib: '101', name: 'FIRST Competitor', pen: 0, gates: '' }),
-        createCompetitor({ bib: '102', name: 'SECOND Competitor', pen: 0, gates: '' }),
+        createCompetitor({ bib: '101', name: 'FIRST Competitor', ...penalty(0), gatePenalties: [] }),
+        createCompetitor({ bib: '102', name: 'SECOND Competitor', ...penalty(0), gatePenalties: [] }),
       ]
       render(<OnCourseDisplay competitors={competitors} excludeBib="101" />)
 
@@ -167,12 +150,12 @@ describe('OnCourseDisplay', () => {
       expect(screen.getByText('102')).toBeInTheDocument()
     })
 
-    it('filters out competitors with zero time', () => {
+    it('filters out competitors who are not racing', () => {
       const competitors = [
-        createCompetitor({ bib: '1', total: '95.50' }),
-        createCompetitor({ bib: '2', total: '0:00.00' }),
-        createCompetitor({ bib: '3', total: '0.00' }),
-        createCompetitor({ bib: '4', total: '0' }),
+        createCompetitor({ bib: '1', time: '95.50' }),
+        createCompetitor({ bib: '2', time: '0:00.00', racing: false }),
+        createCompetitor({ bib: '3', time: '0.00', racing: false }),
+        createCompetitor({ bib: '4', time: '0', racing: false }),
       ]
       render(<OnCourseDisplay competitors={competitors} />)
 
@@ -181,10 +164,10 @@ describe('OnCourseDisplay', () => {
       expect(screen.getByText('1')).toBeInTheDocument()
     })
 
-    it('filters out competitors with empty time', () => {
+    it('filters out competitors without a time', () => {
       const competitors = [
-        createCompetitor({ bib: '1', total: '95.50', time: '95.50' }),
-        createCompetitor({ bib: '2', total: '', time: '' }),
+        createCompetitor({ bib: '1', time: '95.50' }),
+        createCompetitor({ bib: '2', time: '', racing: false }),
       ]
       render(<OnCourseDisplay competitors={competitors} />)
 
@@ -192,19 +175,10 @@ describe('OnCourseDisplay', () => {
       expect(rows.length).toBe(1)
     })
 
-    it('uses time if total is empty', () => {
-      const competitors = [
-        createCompetitor({ bib: '1', total: '', time: '95.50' }),
-      ]
-      render(<OnCourseDisplay competitors={competitors} />)
-
-      expect(screen.getByText('95.50')).toBeInTheDocument()
-    })
-
     it('renders nothing if all competitors are filtered', () => {
       const competitors = [
-        createCompetitor({ bib: '1', total: '0:00.00' }),
-        createCompetitor({ bib: '2', total: '0' }),
+        createCompetitor({ bib: '1', time: '0:00.00', racing: false }),
+        createCompetitor({ bib: '2', time: '0', racing: false }),
       ]
       const { container } = render(
         <OnCourseDisplay competitors={competitors} />
@@ -233,8 +207,8 @@ describe('OnCourseDisplay', () => {
   describe('penalty display', () => {
     it('renders total penalty for each competitor', () => {
       const competitors = [
-        createCompetitor({ bib: '100', pen: 4, gates: '' }),
-        createCompetitor({ bib: '101', pen: 52, gates: '' }),
+        createCompetitor({ bib: '100', ...penalty(4), gatePenalties: [] }),
+        createCompetitor({ bib: '101', ...penalty(52), gatePenalties: [] }),
       ]
       const { container } = render(
         <OnCourseDisplay competitors={competitors} />
@@ -250,7 +224,7 @@ describe('OnCourseDisplay', () => {
     })
 
     it('applies hasPenalty class for non-zero penalty', () => {
-      const competitors = [createCompetitor({ pen: 2, gates: '' })]
+      const competitors = [createCompetitor({ ...penalty(2), gatePenalties: [] })]
       const { container } = render(
         <OnCourseDisplay competitors={competitors} />
       )
@@ -263,7 +237,7 @@ describe('OnCourseDisplay', () => {
     })
 
     it('applies noPenalty class for zero penalty', () => {
-      const competitors = [createCompetitor({ pen: 0, gates: '' })]
+      const competitors = [createCompetitor({ ...penalty(0), gatePenalties: [] })]
       const { container } = render(
         <OnCourseDisplay competitors={competitors} />
       )
@@ -277,7 +251,7 @@ describe('OnCourseDisplay', () => {
 
   describe('gate penalties', () => {
     it('shows only gates with penalties (2s or 50s)', () => {
-      const competitors = [createCompetitor({ gates: '0,2,0,50,0' })]
+      const competitors = [createCompetitor({ gatePenalties: [touch(2), miss(4)] })]
       const { container } = render(
         <OnCourseDisplay competitors={competitors} />
       )
@@ -292,7 +266,7 @@ describe('OnCourseDisplay', () => {
     })
 
     it('applies penalty2 class for 2s penalty gates', () => {
-      const competitors = [createCompetitor({ gates: '0,2,0' })]
+      const competitors = [createCompetitor({ gatePenalties: [touch(2)] })]
       const { container } = render(
         <OnCourseDisplay competitors={competitors} />
       )
@@ -303,7 +277,7 @@ describe('OnCourseDisplay', () => {
     })
 
     it('applies penalty50 class for 50s penalty gates', () => {
-      const competitors = [createCompetitor({ gates: '0,50,0' })]
+      const competitors = [createCompetitor({ gatePenalties: [miss(2)] })]
       const { container } = render(
         <OnCourseDisplay competitors={competitors} />
       )
@@ -314,7 +288,7 @@ describe('OnCourseDisplay', () => {
     })
 
     it('shows no gate penalties when all gates are clean', () => {
-      const competitors = [createCompetitor({ gates: '0,0,0,0,0' })]
+      const competitors = [createCompetitor({ gatePenalties: [] })]
       const { container } = render(
         <OnCourseDisplay competitors={competitors} />
       )
@@ -373,8 +347,8 @@ describe('OnCourseDisplay', () => {
       expect(screen.getByTestId('oncourse-display')).toBeInTheDocument()
     })
 
-    it('handles competitor with empty gates string', () => {
-      const competitors = [createCompetitor({ gates: '' })]
+    it('handles competitor without gate penalties', () => {
+      const competitors = [createCompetitor({ gatePenalties: [] })]
       const { container } = render(
         <OnCourseDisplay competitors={competitors} />
       )
@@ -386,17 +360,13 @@ describe('OnCourseDisplay', () => {
     })
 
     it('handles competitor with many gates', () => {
-      // 25 gates with some penalties
-      const gatesStr = Array(25)
-        .fill(0)
-        .map((_, i) => (i % 5 === 2 ? 2 : 0))
-        .join(',')
-      const competitors = [createCompetitor({ gates: gatesStr })]
+      // 25 gates, touches at gates 3, 8, 13, 18, 23
+      const competitors = [createCompetitor({ gatePenalties: [3, 8, 13, 18, 23].map(touch) })]
       const { container } = render(
         <OnCourseDisplay competitors={competitors} />
       )
 
-      // Should show 5 gate penalties (at positions 2, 7, 12, 17, 22)
+      // Should show 5 gate penalties
       const gatePenalties = container.querySelectorAll(
         '[class*="gatePenalty"]'
       )

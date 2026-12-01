@@ -1,52 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { render, screen } from '@testing-library/react'
-import { CurrentCompetitor as CurrentCompetitorComponent } from '../CurrentCompetitor'
-import { toFeaturedRowView, toOnCourseRowView } from '@/view/legacyAdapter'
-
-type OnCourseCompetitor = Parameters<typeof toOnCourseRowView>[0]
-
-// Renders a legacy competitor through the legacy adapter, as the board does
-function CurrentCompetitor({
-  competitor,
-  isDeparting = false,
-  visible,
-}: {
-  competitor: OnCourseCompetitor | null
-  isDeparting?: boolean
-  visible?: boolean
-}) {
-  return (
-    <CurrentCompetitorComponent
-      competitor={toFeaturedRowView(competitor, isDeparting)}
-      visible={visible}
-    />
-  )
-}
-
-/**
- * Factory function to create test competitor data
- */
-function createCompetitor(
-  overrides: Partial<OnCourseCompetitor> = {}
-): OnCourseCompetitor {
-  return {
-    bib: '42',
-    name: 'NOVAK Jiri',
-    club: 'USK Praha',
-    nat: 'CZE',
-    raceId: 'R1',
-    time: '95.50',
-    total: '97.50',
-    pen: 2,
-    gates: '0,0,2,0,0',
-    dtStart: '2025-12-28T10:00:00',
-    dtFinish: null,
-    ttbDiff: '-1.50',
-    ttbName: 'PRSKAVEC Jiri',
-    rank: 1,
-    ...overrides,
-  }
-}
+import { CurrentCompetitor } from '../CurrentCompetitor'
+import { featuredRow, miss, penalty, touch } from '@/test/views'
 
 /**
  * Helper to check if element has a class containing substring
@@ -59,7 +14,7 @@ function hasClassContaining(element: Element, substring: string): boolean {
 describe('CurrentCompetitor', () => {
   describe('rendering', () => {
     it('renders data-testid "oncourse"', () => {
-      const competitor = createCompetitor()
+      const competitor = featuredRow()
       render(<CurrentCompetitor competitor={competitor} />)
 
       expect(screen.getByTestId('oncourse')).toBeInTheDocument()
@@ -72,30 +27,30 @@ describe('CurrentCompetitor', () => {
     })
 
     it('renders bib number prominently', () => {
-      const competitor = createCompetitor({ bib: '123' })
+      const competitor = featuredRow({ bib: '123' })
       render(<CurrentCompetitor competitor={competitor} />)
 
       expect(screen.getByText('123')).toBeInTheDocument()
     })
 
     it('renders formatted name', () => {
-      const competitor = createCompetitor({ name: 'NOVAK Jiri' })
+      const competitor = featuredRow({ name: 'NOVAK Jiri' })
       render(<CurrentCompetitor competitor={competitor} />)
 
       expect(screen.getByText('NOVAK Jiri')).toBeInTheDocument()
     })
 
     it('renders time as raw value (not formatted)', () => {
-      // Component displays raw total value to match original v1 style
-      const competitor = createCompetitor({ total: '95.50', time: '93.50' })
+      // Component displays the time as given to match original v1 style
+      const competitor = featuredRow({ time: '95.50' })
       render(<CurrentCompetitor competitor={competitor} />)
 
-      // Uses total (not time), displayed as-is without MM:SS formatting
+      // Displayed as-is without MM:SS formatting
       expect(screen.getByText('95.50')).toBeInTheDocument()
     })
 
     it('renders single row layout matching original v1', () => {
-      const competitor = createCompetitor()
+      const competitor = featuredRow()
       const { container } = render(<CurrentCompetitor competitor={competitor} />)
 
       // Should have row element with layout class
@@ -106,7 +61,7 @@ describe('CurrentCompetitor', () => {
 
   describe('visibility', () => {
     it('applies hidden class when visible is false', () => {
-      const competitor = createCompetitor()
+      const competitor = featuredRow()
       render(<CurrentCompetitor competitor={competitor} visible={false} />)
 
       const container = screen.getByTestId('oncourse')
@@ -114,7 +69,7 @@ describe('CurrentCompetitor', () => {
     })
 
     it('does not apply hidden class when visible is true', () => {
-      const competitor = createCompetitor()
+      const competitor = featuredRow()
       render(<CurrentCompetitor competitor={competitor} visible={true} />)
 
       const container = screen.getByTestId('oncourse')
@@ -122,7 +77,7 @@ describe('CurrentCompetitor', () => {
     })
 
     it('defaults visible to true', () => {
-      const competitor = createCompetitor()
+      const competitor = featuredRow()
       render(<CurrentCompetitor competitor={competitor} />)
 
       const container = screen.getByTestId('oncourse')
@@ -132,7 +87,7 @@ describe('CurrentCompetitor', () => {
 
   describe('running indicator', () => {
     it('shows running indicator for competitor on course', () => {
-      const competitor = createCompetitor({ dtFinish: null })
+      const competitor = featuredRow({ racing: true })
       const { container } = render(
         <CurrentCompetitor competitor={competitor} />
       )
@@ -145,9 +100,7 @@ describe('CurrentCompetitor', () => {
 
     it('always shows running indicator (matches original v1)', () => {
       // Original v1 always shows the indicator for CurrentCompetitor
-      const competitor = createCompetitor({
-        dtFinish: '2025-12-28T10:01:35.50',
-      })
+      const competitor = featuredRow({ racing: false })
       const { container } = render(
         <CurrentCompetitor competitor={competitor} />
       )
@@ -174,7 +127,7 @@ describe('CurrentCompetitor', () => {
     }
 
     it('renders total penalty badge', () => {
-      const competitor = createCompetitor({ pen: 4 })
+      const competitor = featuredRow(penalty(4))
       const { container } = render(<CurrentCompetitor competitor={competitor} />)
 
       const penaltyBadge = findPenaltyBadge(container)
@@ -183,7 +136,7 @@ describe('CurrentCompetitor', () => {
     })
 
     it('applies noPenalty class for zero penalty', () => {
-      const competitor = createCompetitor({ pen: 0 })
+      const competitor = featuredRow(penalty(0))
       const { container } = render(
         <CurrentCompetitor competitor={competitor} />
       )
@@ -194,7 +147,7 @@ describe('CurrentCompetitor', () => {
     })
 
     it('applies hasPenalty class for 2s penalty', () => {
-      const competitor = createCompetitor({ pen: 2 })
+      const competitor = featuredRow(penalty(2))
       const { container } = render(
         <CurrentCompetitor competitor={competitor} />
       )
@@ -205,7 +158,7 @@ describe('CurrentCompetitor', () => {
     })
 
     it('applies hasPenalty class for 4s penalty (double touch)', () => {
-      const competitor = createCompetitor({ pen: 4 })
+      const competitor = featuredRow(penalty(4))
       const { container } = render(
         <CurrentCompetitor competitor={competitor} />
       )
@@ -216,7 +169,7 @@ describe('CurrentCompetitor', () => {
     })
 
     it('applies hasPenalty class for 50s penalty', () => {
-      const competitor = createCompetitor({ pen: 50 })
+      const competitor = featuredRow(penalty(50))
       const { container } = render(
         <CurrentCompetitor competitor={competitor} />
       )
@@ -227,7 +180,7 @@ describe('CurrentCompetitor', () => {
     })
 
     it('applies hasPenalty class for 100s penalty (double miss)', () => {
-      const competitor = createCompetitor({ pen: 100 })
+      const competitor = featuredRow(penalty(100))
       const { container } = render(
         <CurrentCompetitor competitor={competitor} />
       )
@@ -240,8 +193,8 @@ describe('CurrentCompetitor', () => {
 
   describe('gate penalties visualization', () => {
     it('renders only gates with penalties (not all gates)', () => {
-      // Gates: 0=clear, 2=touch at gate 2, 50=miss at gate 3, 0=clear, 0=clear
-      const competitor = createCompetitor({ gates: '0,2,50,0,0' })
+      // Touch at gate 2, miss at gate 3, the other gates clear
+      const competitor = featuredRow({ gatePenalties: [touch(2), miss(3)] })
       const { container } = render(
         <CurrentCompetitor competitor={competitor} />
       )
@@ -252,8 +205,8 @@ describe('CurrentCompetitor', () => {
       expect(gates.length).toBe(2)
     })
 
-    it('does not render any gates when all penalties are 0 (clear)', () => {
-      const competitor = createCompetitor({ gates: '0,0,0,0,0' })
+    it('does not render any gates when all gates are clear', () => {
+      const competitor = featuredRow({ gatePenalties: [] })
       const { container } = render(
         <CurrentCompetitor competitor={competitor} />
       )
@@ -265,7 +218,7 @@ describe('CurrentCompetitor', () => {
 
     it('displays gate NUMBER (not penalty value) with penalty2 class for 2s penalty', () => {
       // Gate 1 has 2s penalty
-      const competitor = createCompetitor({ gates: '2' })
+      const competitor = featuredRow({ gatePenalties: [touch(1)] })
       const { container } = render(
         <CurrentCompetitor competitor={competitor} />
       )
@@ -280,7 +233,7 @@ describe('CurrentCompetitor', () => {
 
     it('displays gate NUMBER (not penalty value) with penalty50 class for 50s penalty', () => {
       // Gate 1 has 50s penalty
-      const competitor = createCompetitor({ gates: '50' })
+      const competitor = featuredRow({ gatePenalties: [miss(1)] })
       const { container } = render(
         <CurrentCompetitor competitor={competitor} />
       )
@@ -293,13 +246,13 @@ describe('CurrentCompetitor', () => {
       expect(gate?.textContent).toBe('1')
     })
 
-    it('renders empty gates container when gates string is empty', () => {
-      const competitor = createCompetitor({ gates: '' })
+    it('renders empty gates container when there are no gate penalties', () => {
+      const competitor = featuredRow({ gatePenalties: [] })
       const { container } = render(
         <CurrentCompetitor competitor={competitor} />
       )
 
-      // Empty gates string should result in no gate elements inside gatesContainer
+      // No gate penalties: no gate elements inside gatesContainer
       const gatesContainer = container.querySelector('[class*="gatesContainer"]')
       expect(gatesContainer).toBeInTheDocument()
       const gates = gatesContainer?.querySelectorAll('[class*="gatePenalty"]')
@@ -308,7 +261,7 @@ describe('CurrentCompetitor', () => {
 
     it('renders gate badges with correct gate numbers', () => {
       // Gates 2 and 3 have penalties
-      const competitor = createCompetitor({ gates: '0,2,50' })
+      const competitor = featuredRow({ gatePenalties: [touch(2), miss(3)] })
       const { container } = render(
         <CurrentCompetitor competitor={competitor} />
       )
@@ -323,22 +276,9 @@ describe('CurrentCompetitor', () => {
       expect(gates?.[1]?.textContent).toBe('3')
     })
 
-    it('handles space-separated gates format', () => {
-      // Gates: 0=clear, 2=touch at gate 2, 50=miss at gate 3, 0=clear
-      const competitor = createCompetitor({ gates: '0 2 50 0' })
-      const { container } = render(
-        <CurrentCompetitor competitor={competitor} />
-      )
-
-      const gatesContainer = container.querySelector('[class*="gatesContainer"]')
-      const gates = gatesContainer?.querySelectorAll('[class*="gatePenalty"]')
-      // Only gates with penalties: gate 2 (touch) and gate 3 (miss)
-      expect(gates?.length).toBe(2)
-    })
-
     it('shows multiple penalty gates in correct order', () => {
-      // Penalties at gates 2, 4, 7 (indices 1, 3, 6)
-      const competitor = createCompetitor({ gates: '0,2,0,50,0,0,2' })
+      // Penalties at gates 2, 4, 7
+      const competitor = featuredRow({ gatePenalties: [touch(2), miss(4), touch(7)] })
       const { container } = render(
         <CurrentCompetitor competitor={competitor} />
       )
@@ -353,24 +293,24 @@ describe('CurrentCompetitor', () => {
   })
 
   describe('departing state', () => {
-    it('applies departing class when isDeparting is true', () => {
-      const competitor = createCompetitor()
-      render(<CurrentCompetitor competitor={competitor} isDeparting={true} />)
+    it('applies departing class when departing is true', () => {
+      const competitor = featuredRow({ departing: true })
+      render(<CurrentCompetitor competitor={competitor} />)
 
       const container = screen.getByTestId('oncourse')
       expect(hasClassContaining(container, 'departing')).toBe(true)
     })
 
-    it('does not apply departing class when isDeparting is false', () => {
-      const competitor = createCompetitor()
-      render(<CurrentCompetitor competitor={competitor} isDeparting={false} />)
+    it('does not apply departing class when departing is false', () => {
+      const competitor = featuredRow({ departing: false })
+      render(<CurrentCompetitor competitor={competitor} />)
 
       const container = screen.getByTestId('oncourse')
       expect(hasClassContaining(container, 'departing')).toBe(false)
     })
 
-    it('defaults isDeparting to false', () => {
-      const competitor = createCompetitor()
+    it('a default row is not departing', () => {
+      const competitor = featuredRow()
       render(<CurrentCompetitor competitor={competitor} />)
 
       const container = screen.getByTestId('oncourse')
@@ -380,7 +320,7 @@ describe('CurrentCompetitor', () => {
 
   describe('edge cases', () => {
     it('handles competitor with empty name', () => {
-      const competitor = createCompetitor({ name: '' })
+      const competitor = featuredRow({ name: '' })
       render(<CurrentCompetitor competitor={competitor} />)
 
       // Should not crash, container should render
@@ -388,7 +328,7 @@ describe('CurrentCompetitor', () => {
     })
 
     it('handles competitor with very long name', () => {
-      const competitor = createCompetitor({
+      const competitor = featuredRow({
         name: 'SUPERLONGFAMILYNAME VeryLongGivenNameThatShouldBeTruncated',
       })
       render(<CurrentCompetitor competitor={competitor} />)
@@ -396,22 +336,15 @@ describe('CurrentCompetitor', () => {
       expect(screen.getByTestId('oncourse')).toBeInTheDocument()
     })
 
-    it('handles competitor with empty club', () => {
-      const competitor = createCompetitor({ club: '' })
-      render(<CurrentCompetitor competitor={competitor} />)
-
-      expect(screen.getByTestId('oncourse')).toBeInTheDocument()
-    })
-
     it('handles competitor with zero time', () => {
-      const competitor = createCompetitor({ time: '0' })
+      const competitor = featuredRow({ time: '0' })
       render(<CurrentCompetitor competitor={competitor} />)
 
       expect(screen.getByTestId('oncourse')).toBeInTheDocument()
     })
 
-    it('handles competitor with empty gates string', () => {
-      const competitor = createCompetitor({ gates: '' })
+    it('handles competitor without gate penalties', () => {
+      const competitor = featuredRow({ gatePenalties: [] })
       const { container } = render(
         <CurrentCompetitor competitor={competitor} />
       )
@@ -423,12 +356,7 @@ describe('CurrentCompetitor', () => {
 
     it('handles competitor with many gates with penalties', () => {
       // 25 gates (typical for slalom), penalties at gates 5, 10, 15, 20
-      const gatesArr = Array(25).fill('0')
-      gatesArr[4] = '2'  // Gate 5 - touch
-      gatesArr[9] = '50' // Gate 10 - miss
-      gatesArr[14] = '2' // Gate 15 - touch
-      gatesArr[19] = '2' // Gate 20 - touch
-      const competitor = createCompetitor({ gates: gatesArr.join(',') })
+      const competitor = featuredRow({ gatePenalties: [touch(5), miss(10), touch(15), touch(20)] })
       const { container } = render(
         <CurrentCompetitor competitor={competitor} />
       )

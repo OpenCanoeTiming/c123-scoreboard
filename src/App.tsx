@@ -1,7 +1,7 @@
 import { useMemo, useState, useEffect } from 'react'
 import { useLayout } from '@/hooks/useLayout'
 import { useAssets } from '@/hooks/useAssets'
-import { discoverC123Server, normalizeServerUrl } from '@/providers/utils/discovery-client'
+import { discoverC123Server, normalizeServerUrl } from '@/config/discovery-client'
 import { ScoreboardLayout } from '@/components/Layout'
 import { TopBar, Title } from '@/components/EventInfo'
 import { CurrentCompetitor } from '@/components/CurrentCompetitor'

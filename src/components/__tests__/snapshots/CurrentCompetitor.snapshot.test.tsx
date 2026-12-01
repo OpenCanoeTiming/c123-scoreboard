@@ -1,41 +1,17 @@
 import { describe, it, expect } from 'vitest'
 import { render } from '@testing-library/react'
-import { CurrentCompetitor as CurrentCompetitorComponent } from '../../CurrentCompetitor/CurrentCompetitor'
-import { toFeaturedRowView, toOnCourseRowView } from '@/view/legacyAdapter'
+import { CurrentCompetitor } from '../../CurrentCompetitor/CurrentCompetitor'
+import type { FeaturedRowView } from '@/view/boardView'
+import { featuredRow, miss, penalty, touch } from '@/test/views'
 
-type OnCourseCompetitor = Parameters<typeof toOnCourseRowView>[0]
-
-// Renders a legacy competitor through the legacy adapter, as the board does
-function CurrentCompetitor({
-  competitor,
-  isDeparting = false,
-  visible,
-}: {
-  competitor: OnCourseCompetitor | null
-  isDeparting?: boolean
-  visible?: boolean
-}) {
-  return (
-    <CurrentCompetitorComponent
-      competitor={toFeaturedRowView(competitor, isDeparting)}
-      visible={visible}
-    />
-  )
-}
-
-const baseCompetitor: OnCourseCompetitor = {
+const baseCompetitor: FeaturedRowView = featuredRow({
   bib: '42',
   name: 'NOVAK Jan',
-  club: 'SKP Praha',
   time: '95.32',
-  pen: 0,
-  gates: '0,0,0,0,0',
-  ttbDiff: '',
-  ttbName: '',
-  rank: 1,
-  dtStart: Date.now() - 95000,
-  dtFinish: null,
-}
+  ...penalty(0),
+  gatePenalties: [],
+  racing: true,
+})
 
 describe('CurrentCompetitor snapshots', () => {
   describe('basic states', () => {
@@ -45,10 +21,8 @@ describe('CurrentCompetitor snapshots', () => {
     })
 
     it('should match snapshot - finished competitor', () => {
-      const competitor: OnCourseCompetitor = {
-        ...baseCompetitor,
-        dtFinish: Date.now(),
-      }
+      // A finish time on the featured row renders as a running one
+      const competitor: FeaturedRowView = { ...baseCompetitor, time: '95.32' }
       const { container } = render(<CurrentCompetitor competitor={competitor} />)
       expect(container).toMatchSnapshot()
     })
@@ -62,7 +36,7 @@ describe('CurrentCompetitor snapshots', () => {
 
     it('should match snapshot - departing competitor', () => {
       const { container } = render(
-        <CurrentCompetitor competitor={baseCompetitor} isDeparting={true} />
+        <CurrentCompetitor competitor={{ ...baseCompetitor, departing: true }} />
       )
       expect(container).toMatchSnapshot()
     })
@@ -75,45 +49,29 @@ describe('CurrentCompetitor snapshots', () => {
 
   describe('TTB (Time To Beat) states', () => {
     it('should match snapshot - ahead of leader', () => {
-      const competitor: OnCourseCompetitor = {
-        ...baseCompetitor,
-        ttbDiff: '-1.23',
-        ttbName: 'SVOBODA Petr',
-        rank: 1,
-      }
+      // The featured row carries no time-to-beat
+      const competitor: FeaturedRowView = baseCompetitor
       const { container } = render(<CurrentCompetitor competitor={competitor} />)
       expect(container).toMatchSnapshot()
     })
 
     it('should match snapshot - behind leader', () => {
-      const competitor: OnCourseCompetitor = {
-        ...baseCompetitor,
-        ttbDiff: '+2.45',
-        ttbName: 'SVOBODA Petr',
-        rank: 2,
-      }
+      // The featured row carries no time-to-beat
+      const competitor: FeaturedRowView = baseCompetitor
       const { container } = render(<CurrentCompetitor competitor={competitor} />)
       expect(container).toMatchSnapshot()
     })
 
     it('should match snapshot - exactly on pace', () => {
-      const competitor: OnCourseCompetitor = {
-        ...baseCompetitor,
-        ttbDiff: '0.00',
-        ttbName: 'SVOBODA Petr',
-        rank: 1,
-      }
+      // The featured row carries no time-to-beat
+      const competitor: FeaturedRowView = baseCompetitor
       const { container } = render(<CurrentCompetitor competitor={competitor} />)
       expect(container).toMatchSnapshot()
     })
 
     it('should match snapshot - no TTB info', () => {
-      const competitor: OnCourseCompetitor = {
-        ...baseCompetitor,
-        ttbDiff: '',
-        ttbName: '',
-        rank: 0,
-      }
+      // The featured row carries no time-to-beat
+      const competitor: FeaturedRowView = baseCompetitor
       const { container } = render(<CurrentCompetitor competitor={competitor} />)
       expect(container).toMatchSnapshot()
     })
@@ -121,60 +79,60 @@ describe('CurrentCompetitor snapshots', () => {
 
   describe('gate penalty states', () => {
     it('should match snapshot - all gates clear', () => {
-      const competitor: OnCourseCompetitor = {
+      const competitor: FeaturedRowView = {
         ...baseCompetitor,
-        gates: '0,0,0,0,0,0,0,0,0,0',
-        pen: 0,
+        gatePenalties: [],
+        ...penalty(0),
       }
       const { container } = render(<CurrentCompetitor competitor={competitor} />)
       expect(container).toMatchSnapshot()
     })
 
     it('should match snapshot - single touch (2s)', () => {
-      const competitor: OnCourseCompetitor = {
+      const competitor: FeaturedRowView = {
         ...baseCompetitor,
-        gates: '0,2,0,0,0,0,0,0,0,0',
-        pen: 2,
+        gatePenalties: [touch(2)],
+        ...penalty(2),
       }
       const { container } = render(<CurrentCompetitor competitor={competitor} />)
       expect(container).toMatchSnapshot()
     })
 
     it('should match snapshot - single miss (50s)', () => {
-      const competitor: OnCourseCompetitor = {
+      const competitor: FeaturedRowView = {
         ...baseCompetitor,
-        gates: '0,0,50,0,0,0,0,0,0,0',
-        pen: 50,
+        gatePenalties: [miss(3)],
+        ...penalty(50),
       }
       const { container } = render(<CurrentCompetitor competitor={competitor} />)
       expect(container).toMatchSnapshot()
     })
 
     it('should match snapshot - multiple penalties mixed', () => {
-      const competitor: OnCourseCompetitor = {
+      const competitor: FeaturedRowView = {
         ...baseCompetitor,
-        gates: '0,2,0,50,2,0,0,0,0,0',
-        pen: 54,
+        gatePenalties: [touch(2), miss(4), touch(5)],
+        ...penalty(54),
       }
       const { container } = render(<CurrentCompetitor competitor={competitor} />)
       expect(container).toMatchSnapshot()
     })
 
     it('should match snapshot - partially completed gates', () => {
-      const competitor: OnCourseCompetitor = {
+      const competitor: FeaturedRowView = {
         ...baseCompetitor,
-        gates: '0,0,2,,,,,,,,',
-        pen: 2,
+        gatePenalties: [touch(3)],
+        ...penalty(2),
       }
       const { container } = render(<CurrentCompetitor competitor={competitor} />)
       expect(container).toMatchSnapshot()
     })
 
     it('should match snapshot - no gates (empty string)', () => {
-      const competitor: OnCourseCompetitor = {
+      const competitor: FeaturedRowView = {
         ...baseCompetitor,
-        gates: '',
-        pen: 0,
+        gatePenalties: [],
+        ...penalty(0),
       }
       const { container } = render(<CurrentCompetitor competitor={competitor} />)
       expect(container).toMatchSnapshot()
@@ -183,30 +141,30 @@ describe('CurrentCompetitor snapshots', () => {
 
   describe('name formatting', () => {
     it('should match snapshot - long name', () => {
-      const competitor: OnCourseCompetitor = {
+      // Name as the producer shortens it; the row shows no club
+      const competitor: FeaturedRowView = {
         ...baseCompetitor,
-        name: 'ALEXANDROPOULOS-SMITHSON Christina Maria',
-        club: 'Kajak Klub Bratislava - Výkonný oddíl',
+        name: 'ALEXANDROPOULOS-SMITHSON',
       }
       const { container } = render(<CurrentCompetitor competitor={competitor} />)
       expect(container).toMatchSnapshot()
     })
 
     it('should match snapshot - short name', () => {
-      const competitor: OnCourseCompetitor = {
+      // Name as the producer shortens it; the row shows no club
+      const competitor: FeaturedRowView = {
         ...baseCompetitor,
         name: 'LI Wei',
-        club: 'CHN',
       }
       const { container } = render(<CurrentCompetitor competitor={competitor} />)
       expect(container).toMatchSnapshot()
     })
 
     it('should match snapshot - country code as club', () => {
-      const competitor: OnCourseCompetitor = {
+      // Name as the producer shortens it; the row shows no club
+      const competitor: FeaturedRowView = {
         ...baseCompetitor,
         name: 'FOX Jessica',
-        club: 'AUS',
       }
       const { container } = render(<CurrentCompetitor competitor={competitor} />)
       expect(container).toMatchSnapshot()

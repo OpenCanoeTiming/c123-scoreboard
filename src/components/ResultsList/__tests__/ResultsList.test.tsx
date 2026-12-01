@@ -1,23 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import type { ComponentProps } from 'react'
 import { render, screen } from '@testing-library/react'
-import { ResultsList as ResultsListComponent } from '../ResultsList'
-import { ResultRow as ResultRowComponent } from '../ResultRow'
-import { toResultRowView } from '@/view/legacyAdapter'
+import { ResultsList } from '../ResultsList'
+import { ResultRow } from '../ResultRow'
+import { resultRow, timeCell } from '@/test/views'
 
 // Mock scrollIntoView which is not available in JSDOM
 Element.prototype.scrollIntoView = vi.fn()
 
 // Mock the hooks
-vi.mock('@/hooks/useHighlight', () => ({
-  useHighlight: vi.fn(() => ({
-    highlightBib: null,
-    isActive: false,
-    timeRemaining: 0,
-    progress: 0,
-  })),
-}))
-
 vi.mock('@/hooks/useLayout', () => ({
   useLayout: vi.fn(() => ({
     layoutMode: 'vertical',
@@ -42,45 +32,7 @@ vi.mock('@/hooks/useAutoScroll', () => ({
   })),
 }))
 
-import { useHighlight } from '@/hooks/useHighlight'
 import { useLayout } from '@/hooks/useLayout'
-
-type Result = Parameters<typeof toResultRowView>[0]
-
-// Renders a legacy result through the legacy adapter, as the board does
-function ResultRow({
-  result,
-  isBR2 = false,
-  ...props
-}: Omit<ComponentProps<typeof ResultRowComponent>, 'row'> & { result: Result; isBR2?: boolean }) {
-  return <ResultRowComponent row={toResultRowView(result, { bestRun: isBR2 })} {...props} />
-}
-
-// Maps legacy results to rows with the (mocked) highlight, as the board does
-function ResultsList({ results, visible }: { results: Result[]; visible?: boolean }) {
-  const { highlightBib, isActive } = useHighlight()
-  const rows = results.map((result) =>
-    toResultRowView(result, { highlighted: isActive && result.bib === highlightBib })
-  )
-  return <ResultsListComponent rows={rows} visible={visible} />
-}
-
-// Sample result data factory
-function createResult(overrides: Partial<Result> = {}): Result {
-  return {
-    rank: 1,
-    bib: '42',
-    name: 'NOVAK Jiri',
-    familyName: 'NOVAK',
-    givenName: 'Jiri',
-    club: 'USK Praha',
-    nat: 'CZE',
-    total: '90.50',
-    pen: 0,
-    behind: '',
-    ...overrides,
-  }
-}
 
 describe('ResultsList', () => {
   beforeEach(() => {
@@ -89,26 +41,26 @@ describe('ResultsList', () => {
 
   describe('rendering', () => {
     it('renders empty state when results array is empty', () => {
-      render(<ResultsList results={[]} />)
+      render(<ResultsList rows={[]} />)
 
       expect(screen.getByTestId('results-list')).toBeInTheDocument()
       expect(screen.getByText('Zatím žádné výsledky')).toBeInTheDocument()
     })
 
     it('renders results list with data-testid', () => {
-      const results = [createResult()]
-      render(<ResultsList results={results} />)
+      const results = [resultRow()]
+      render(<ResultsList rows={results} />)
 
       expect(screen.getByTestId('results-list')).toBeInTheDocument()
     })
 
     it('renders result rows for each result', () => {
       const results = [
-        createResult({ rank: 1, bib: '42', name: 'NOVAK Jiri' }),
-        createResult({ rank: 2, bib: '15', name: 'PRSKAVEC Jiri' }),
-        createResult({ rank: 3, bib: '7', name: 'SKANTAR Peter' }),
+        resultRow({ rank: '1.', bib: '42', name: 'NOVAK Jiri' }),
+        resultRow({ rank: '2.', bib: '15', name: 'PRSKAVEC Jiri' }),
+        resultRow({ rank: '3.', bib: '7', name: 'SKANTAR Peter' }),
       ]
-      render(<ResultsList results={results} />)
+      render(<ResultsList rows={results} />)
 
       expect(screen.getByText('NOVAK Jiri')).toBeInTheDocument()
       expect(screen.getByText('PRSKAVEC Jiri')).toBeInTheDocument()
@@ -117,11 +69,11 @@ describe('ResultsList', () => {
 
     it('renders penalty values correctly', () => {
       const results = [
-        createResult({ rank: 1, bib: '42', pen: 0 }),
-        createResult({ rank: 2, bib: '15', pen: 2 }),
-        createResult({ rank: 3, bib: '7', pen: 50 }),
+        resultRow({ rank: '1.', bib: '42', result: timeCell('90.50', 0) }),
+        resultRow({ rank: '2.', bib: '15', result: timeCell('90.50', 2) }),
+        resultRow({ rank: '3.', bib: '7', result: timeCell('90.50', 50) }),
       ]
-      render(<ResultsList results={results} />)
+      render(<ResultsList rows={results} />)
 
       // Vertical layout uses RunTimeCell - penalties shown as badges after time
       // Zero penalty: no badge shown
@@ -130,13 +82,13 @@ describe('ResultsList', () => {
       expect(screen.getByText('50')).toBeInTheDocument() // 50s penalty as badge
     })
 
-    it('renders behind times with + prefix', () => {
+    it('renders behind times as given', () => {
       const results = [
-        createResult({ rank: 1, behind: '' }),
-        createResult({ rank: 2, bib: '15', behind: '1.23' }),
-        createResult({ rank: 3, bib: '7', behind: '+2.45' }),
+        resultRow({ rank: '1.', behind: '' }),
+        resultRow({ rank: '2.', bib: '15', behind: '+1.23' }),
+        resultRow({ rank: '3.', bib: '7', behind: '+2.45' }),
       ]
-      render(<ResultsList results={results} />)
+      render(<ResultsList rows={results} />)
 
       expect(screen.getByText('+1.23')).toBeInTheDocument()
       expect(screen.getByText('+2.45')).toBeInTheDocument()
@@ -145,24 +97,24 @@ describe('ResultsList', () => {
 
   describe('visibility', () => {
     it('applies hidden class when visible is false', () => {
-      const results = [createResult()]
-      render(<ResultsList results={results} visible={false} />)
+      const results = [resultRow()]
+      render(<ResultsList rows={results} visible={false} />)
 
       const container = screen.getByTestId('results-list')
       expect(container.className).toContain('hidden')
     })
 
     it('does not apply hidden class when visible is true', () => {
-      const results = [createResult()]
-      render(<ResultsList results={results} visible={true} />)
+      const results = [resultRow()]
+      render(<ResultsList rows={results} visible={true} />)
 
       const container = screen.getByTestId('results-list')
       expect(container.className).not.toContain('hidden')
     })
 
     it('defaults visible to true', () => {
-      const results = [createResult()]
-      render(<ResultsList results={results} />)
+      const results = [resultRow()]
+      render(<ResultsList rows={results} />)
 
       const container = screen.getByTestId('results-list')
       expect(container.className).not.toContain('hidden')
@@ -184,8 +136,8 @@ describe('ResultsList', () => {
         disableScroll: false,
       })
 
-      const results = [createResult({ pen: 2, behind: '1.23' })]
-      const { container } = render(<ResultsList results={results} />)
+      const results = [resultRow({ result: timeCell('90.50', 2), behind: '+1.23' })]
+      const { container } = render(<ResultsList rows={results} />)
 
       // Ledwall hides both penalty and behind columns (saves space, consistent for BR1/BR2)
       const penaltyCells = container.querySelectorAll('[class*="penalty"]')
@@ -208,8 +160,8 @@ describe('ResultsList', () => {
         disableScroll: false,
       })
 
-      const results = [createResult({ pen: 2, behind: '1.23' })]
-      render(<ResultsList results={results} />)
+      const results = [resultRow({ result: timeCell('90.50', 2), behind: '+1.23' })]
+      render(<ResultsList rows={results} />)
 
       // Vertical layout: penalty shown as badge (N), behind visible
       expect(screen.getByText('2')).toBeInTheDocument() // Penalty as badge
@@ -219,18 +171,11 @@ describe('ResultsList', () => {
 
   describe('highlight styling', () => {
     it('applies highlight class to highlighted row', () => {
-      vi.mocked(useHighlight).mockReturnValue({
-        highlightBib: '42',
-        isActive: true,
-        timeRemaining: 4000,
-        progress: 0.2,
-      })
-
       const results = [
-        createResult({ rank: 1, bib: '42' }),
-        createResult({ rank: 2, bib: '15' }),
+        resultRow({ rank: '1.', bib: '42', highlighted: true }),
+        resultRow({ rank: '2.', bib: '15' }),
       ]
-      const { container } = render(<ResultsList results={results} />)
+      const { container } = render(<ResultsList rows={results} />)
 
       // Find the highlighted row - rows[0] is first data row (bib 42), no header row
       const rows = container.querySelectorAll('[class*="row"]')
@@ -238,36 +183,12 @@ describe('ResultsList', () => {
       expect(rows[1].className).not.toContain('highlighted')
     })
 
-    it('does not apply highlight when isActive is false', () => {
-      vi.mocked(useHighlight).mockReturnValue({
-        highlightBib: '42',
-        isActive: false,
-        timeRemaining: 0,
-        progress: 1,
-      })
-
-      const results = [createResult({ bib: '42' })]
-      const { container } = render(<ResultsList results={results} />)
-
-      const rows = container.querySelectorAll('[class*="row"]')
-      for (let i = 0; i < rows.length; i++) {
-        expect(rows[i].className).not.toContain('highlighted')
-      }
-    })
-
-    it('does not apply highlight when highlightBib does not match any result', () => {
-      vi.mocked(useHighlight).mockReturnValue({
-        highlightBib: '999',
-        isActive: true,
-        timeRemaining: 5000,
-        progress: 0,
-      })
-
+    it('does not apply highlight when no row is highlighted', () => {
       const results = [
-        createResult({ bib: '42' }),
-        createResult({ bib: '15' }),
+        resultRow({ bib: '42' }),
+        resultRow({ bib: '15' }),
       ]
-      const { container } = render(<ResultsList results={results} />)
+      const { container } = render(<ResultsList rows={results} />)
 
       const rows = container.querySelectorAll('[class*="row"]')
       for (let i = 0; i < rows.length; i++) {
@@ -280,15 +201,14 @@ describe('ResultsList', () => {
 describe('ResultRow', () => {
   describe('rendering', () => {
     it('renders all result data', () => {
-      const result = createResult({
-        rank: 1,
+      const result = resultRow({
+        rank: '1.',
         bib: '42',
         name: 'NOVAK Jiri',
-        total: '90.50',
-        pen: 2,
-        behind: '0.50',
+        result: timeCell('90.50', 2),
+        behind: '+0.50',
       })
-      render(<ResultRow result={result} />)
+      render(<ResultRow row={result} />)
 
       expect(screen.getByText('1.')).toBeInTheDocument() // Rank with dot
       expect(screen.getByText('42')).toBeInTheDocument()
@@ -299,8 +219,8 @@ describe('ResultRow', () => {
     })
 
     it('renders invisible badge spacer for zero penalty', () => {
-      const result = createResult({ pen: 0 })
-      const { container } = render(<ResultRow result={result} />)
+      const result = resultRow({ result: timeCell('90.50', 0) })
+      const { container } = render(<ResultRow row={result} />)
 
       // Zero penalty: invisible spacer shown for alignment in vertical layout
       const badges = container.querySelectorAll('[class*="runPenaltyBadge"]')
@@ -314,108 +234,81 @@ describe('ResultRow', () => {
     // Vertical layout uses RunTimeCell with uniform badge style
 
     it('applies penaltyClear class for zero penalty on ledwall', () => {
-      const result = createResult({ pen: 0 })
-      const { container } = render(<ResultRow result={result} layoutMode="ledwall" />)
+      const result = resultRow({ result: timeCell('90.50', 0) })
+      const { container } = render(<ResultRow row={result} layoutMode="ledwall" />)
 
       const penaltyCell = container.querySelector('[class*="penalty"]')
       expect(penaltyCell?.className).toContain('penaltyClear')
     })
 
     it('applies penaltyTouch class for 2s penalty on ledwall', () => {
-      const result = createResult({ pen: 2 })
-      const { container } = render(<ResultRow result={result} layoutMode="ledwall" />)
+      const result = resultRow({ result: timeCell('90.50', 2) })
+      const { container } = render(<ResultRow row={result} layoutMode="ledwall" />)
 
       const penaltyCell = container.querySelector('[class*="penalty"]')
       expect(penaltyCell?.className).toContain('penaltyTouch')
     })
 
     it('applies penaltyTouch class for 4s penalty on ledwall', () => {
-      const result = createResult({ pen: 4 })
-      const { container } = render(<ResultRow result={result} layoutMode="ledwall" />)
+      const result = resultRow({ result: timeCell('90.50', 4) })
+      const { container } = render(<ResultRow row={result} layoutMode="ledwall" />)
 
       const penaltyCell = container.querySelector('[class*="penalty"]')
       expect(penaltyCell?.className).toContain('penaltyTouch')
     })
 
     it('applies penaltyMiss class for 50s penalty on ledwall', () => {
-      const result = createResult({ pen: 50 })
-      const { container } = render(<ResultRow result={result} layoutMode="ledwall" />)
+      const result = resultRow({ result: timeCell('90.50', 50) })
+      const { container } = render(<ResultRow row={result} layoutMode="ledwall" />)
 
       const penaltyCell = container.querySelector('[class*="penalty"]')
       expect(penaltyCell?.className).toContain('penaltyMiss')
     })
 
     it('applies penaltyMiss class for 100s penalty (double miss) on ledwall', () => {
-      const result = createResult({ pen: 100 })
-      const { container } = render(<ResultRow result={result} layoutMode="ledwall" />)
+      const result = resultRow({ result: timeCell('90.50', 100) })
+      const { container } = render(<ResultRow row={result} layoutMode="ledwall" />)
 
       const penaltyCell = container.querySelector('[class*="penalty"]')
       expect(penaltyCell?.className).toContain('penaltyMiss')
     })
   })
 
-  describe('behind formatting', () => {
-    it('returns empty string for empty behind', () => {
-      const result = createResult({ behind: '' })
-      render(<ResultRow result={result} />)
+  describe('behind column', () => {
+    it('renders nothing for an empty behind', () => {
+      const result = resultRow({ behind: '' })
+      render(<ResultRow row={result} />)
 
-      // The behind column should be empty (last column, no + prefix)
-      const cells = screen.queryAllByText((content, element): boolean => {
-        return Boolean(element?.className?.includes('behind') && content === '')
-      })
-      expect(cells.length).toBeGreaterThanOrEqual(0)
+      expect(screen.queryByText(/^\+/)).not.toBeInTheDocument()
     })
 
-    it('returns empty string for zero behind', () => {
-      const result = createResult({ behind: '0' })
-      render(<ResultRow result={result} />)
-
-      // No +0 should appear
-      expect(screen.queryByText('+0')).not.toBeInTheDocument()
-    })
-
-    it('returns empty string for 0.00 behind', () => {
-      const result = createResult({ behind: '0.00' })
-      render(<ResultRow result={result} />)
-
-      expect(screen.queryByText('+0.00')).not.toBeInTheDocument()
-    })
-
-    it('adds + prefix to behind times', () => {
-      const result = createResult({ behind: '1.50' })
-      render(<ResultRow result={result} />)
+    it('renders the behind time as given', () => {
+      const result = resultRow({ behind: '+1.50' })
+      render(<ResultRow row={result} />)
 
       expect(screen.getByText('+1.50')).toBeInTheDocument()
-    })
-
-    it('preserves existing + prefix', () => {
-      const result = createResult({ behind: '+2.50' })
-      render(<ResultRow result={result} />)
-
-      expect(screen.getByText('+2.50')).toBeInTheDocument()
-      expect(screen.queryByText('++2.50')).not.toBeInTheDocument()
     })
   })
 
   describe('optional columns', () => {
     it('hides penalty column when showPenalty is false (ledwall)', () => {
-      const result = createResult({ pen: 2 })
+      const result = resultRow({ result: timeCell('90.50', 2) })
       // showPenalty only affects ledwall layout (vertical always shows penalty in badge)
-      const { container } = render(<ResultRow result={result} showPenalty={false} layoutMode="ledwall" />)
+      const { container } = render(<ResultRow row={result} showPenalty={false} layoutMode="ledwall" />)
       const penaltyCells = container.querySelectorAll('[class*="penalty"]')
       expect(penaltyCells.length).toBe(0)
     })
 
     it('hides behind column when showBehind is false', () => {
-      const result = createResult({ behind: '1.50' })
-      render(<ResultRow result={result} showBehind={false} />)
+      const result = resultRow({ behind: '+1.50' })
+      render(<ResultRow row={result} showBehind={false} />)
 
       expect(screen.queryByText('+1.50')).not.toBeInTheDocument()
     })
 
     it('shows penalty badge and behind on vertical layout by default', () => {
-      const result = createResult({ pen: 2, behind: '1.50' })
-      render(<ResultRow result={result} />)
+      const result = resultRow({ result: timeCell('90.50', 2), behind: '+1.50' })
+      render(<ResultRow row={result} />)
 
       expect(screen.getByText('2')).toBeInTheDocument() // Penalty as badge (no + prefix)
       expect(screen.getByText('+1.50')).toBeInTheDocument()
@@ -424,24 +317,24 @@ describe('ResultRow', () => {
 
   describe('highlight state', () => {
     it('applies highlighted class when isHighlighted is true', () => {
-      const result = createResult()
-      const { container } = render(<ResultRow result={result} isHighlighted={true} />)
+      const result = resultRow()
+      const { container } = render(<ResultRow row={result} isHighlighted={true} />)
 
       const row = container.firstChild as HTMLElement
       expect(row?.className).toContain('highlighted')
     })
 
     it('does not apply highlighted class when isHighlighted is false', () => {
-      const result = createResult()
-      const { container } = render(<ResultRow result={result} isHighlighted={false} />)
+      const result = resultRow()
+      const { container } = render(<ResultRow row={result} isHighlighted={false} />)
 
       const row = container.firstChild as HTMLElement
       expect(row?.className).not.toContain('highlighted')
     })
 
     it('does not apply highlighted class by default', () => {
-      const result = createResult()
-      const { container } = render(<ResultRow result={result} />)
+      const result = resultRow()
+      const { container } = render(<ResultRow row={result} />)
 
       const row = container.firstChild as HTMLElement
       expect(row?.className).not.toContain('highlighted')
@@ -450,9 +343,9 @@ describe('ResultRow', () => {
 
   describe('ref forwarding', () => {
     it('forwards ref to root element', () => {
-      const result = createResult()
+      const result = resultRow()
       const ref = { current: null as HTMLDivElement | null }
-      render(<ResultRow result={result} ref={ref} />)
+      render(<ResultRow row={result} ref={ref} />)
 
       expect(ref.current).toBeInstanceOf(HTMLDivElement)
     })

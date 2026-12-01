@@ -221,8 +221,7 @@ export function useAutoScroll(config: AutoScrollConfig = {}): UseAutoScrollRetur
   /**
    * Handle highlight - scroll to highlighted row
    *
-   * Highlight is triggered by dtFinish transition in oncourse data.
-   * This is protocol-agnostic and works with CLI, C123, and Replay providers.
+   * The highlight comes from the view (`resultsScroll.highlightBib`).
    * The competitor should already be in results at this point (either from
    * current run or from previous run in multi-run events).
    *
