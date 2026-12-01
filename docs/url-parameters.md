@@ -14,7 +14,7 @@ http://192.168.1.100:5173/?server=192.168.1.50:27123&type=ledwall&displayRows=5
 | Parametr | Typ | Default | Popis |
 |----------|-----|---------|-------|
 | `server` | string | auto-discovery | Adresa serveru (host:port) |
-| `source` | string | - | Zdroj dat (`replay` pro testování) |
+| `source` | string | - | Zdroj dat (`fixture` pro testování) |
 | `category` | string | - | Fixace na kategorii (`K1M`, `C1W`, ...) |
 | `type` | string | auto-detect | Layout mód (`vertical`, `ledwall`) |
 | `displayRows` | number | auto | Fixní počet řádků (3-20) |
@@ -22,9 +22,6 @@ http://192.168.1.100:5173/?server=192.168.1.50:27123&type=ledwall&displayRows=5
 | `browseAfterHighlight` | boolean | `false` | Procházení výsledků po highlightu (ledwall) |
 | `disableScroll` | boolean | `false` | Vypne auto-scroll (pro screenshoty) |
 | `clientId` | string | - | Identifikátor klienta pro server |
-| `speed` | number | `10` | Rychlost přehrávání (pouze replay) |
-| `loop` | boolean | `true` | Opakovat přehrávání (pouze replay) |
-| `pauseAfter` | number | - | Pozastavit po N zprávách (pouze replay) |
 | `customTitle` | string | - | Vlastní název události (přepíše název z API) |
 | `logoUrl` | string | `/assets/logo.svg` | URL hlavního loga |
 | `partnerLogoUrl` | string | `/assets/partners.png` | URL partnerského loga |
@@ -52,13 +49,13 @@ Explicitní adresa serveru. Pokud není zadáno, provede se auto-discovery na lo
 
 ### source
 
-Zdroj dat. Jediná podporovaná hodnota je `replay` pro vývojové/testovací účely.
+Zdroj dat. Jediná podporovaná hodnota je `fixture` pro vývojové/testovací účely.
 
 ```
-?source=replay                # Přehrává nahrávku z /recordings/
+?source=fixture&fixture=slalom-populated-board   # Přehrává syntetický fixture z tests/fixtures/synthetic/
 ```
 
-**Poznámka:** Replay má přednost před `server` parametrem.
+**Poznámka:** Fixture má přednost před `server` parametrem. Kroky fixture se přehrávají na hodinách stránky (Playwright `page.clock`).
 
 ---
 
@@ -180,18 +177,6 @@ Identifikátor klienta pro C123 Server. Umožňuje adresovat konkrétní scorebo
 
 ---
 
-### speed, loop, pauseAfter (pouze replay)
-
-Parametry pro ReplayProvider během vývoje/testování.
-
-```
-?source=replay&speed=5       # 5x rychlost
-?source=replay&loop=false    # Nepřehrávat znovu
-?source=replay&pauseAfter=100  # Pozastavit po 100 zprávách
-```
-
----
-
 ### customTitle
 
 Vlastní název události. Přepíše název získaný z API (discover endpoint).
@@ -245,9 +230,9 @@ http://scoreboard.local:5173/?server=192.168.1.50:27123&clientId=ledwall-main
 http://scoreboard.local:5173/?type=vertical&scrollToFinished=false
 ```
 
-### Testování s replay daty
+### Testování s fixture daty
 ```
-http://localhost:5173/?source=replay&speed=10&loop=true
+http://localhost:5173/?source=fixture&fixture=slalom-populated-board
 ```
 
 ### Více displejů — každý na jinou kategorii

@@ -38,7 +38,7 @@ Entry point aplikace. Zodpovědný za:
 ### Provider discovery flow
 
 ```
-1. source=replay? → ReplayProvider
+1. source=fixture? → synthetic fixture
 2. server=host:port? → probe for C123 → C123ServerProvider or CLIProvider
 3. Auto-discovery → scan network for C123 Server
 4. Error screen

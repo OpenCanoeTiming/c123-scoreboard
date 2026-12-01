@@ -67,7 +67,6 @@ canoe-scoreboard-v3/
 │   ├── providers/           # Data providers
 │   │   ├── C123ServerProvider.ts  # Primary - WebSocket
 │   │   ├── CLIProvider.ts         # Fallback - legacy
-│   │   ├── ReplayProvider.ts      # Development - recordings
 │   │   ├── types.ts               # Provider interface
 │   │   └── utils/                 # Mappers, utilities
 │   ├── styles/              # CSS styles
@@ -103,27 +102,20 @@ canoe-scoreboard-v3/
 | `npm run test:ui` | Run tests with UI |
 | `npm run test:e2e` | Run E2E tests (Playwright) |
 | `npm run test:providers` | Run provider comparison tests |
-| `npm run test:visual` | Run visual regression tests |
 | `npm run lint` | Run ESLint |
-| `npm run mock:tcp` | Start mock C123 TCP server |
-| `npm run mock:ws` | Start mock CLI WebSocket server |
 
 ---
 
 ## Development Workflow
 
-### 1. Start with Mock Server
+### 1. Start with a fixture
 
 For development without a real C123 server:
 
 ```bash
-# Terminal 1: Start mock TCP server with recording
-npm run mock:tcp -- -f ../analysis/recordings/rec-2025-12-28T09-34-10.jsonl
-
-# Terminal 2: Start development server
 npm run dev
 
-# Open browser: http://localhost:5173
+# Open browser: http://localhost:5173/?source=fixture&fixture=slalom-populated-board
 ```
 
 ### 2. Connect to Real C123 Server
@@ -228,7 +220,6 @@ npm test -- --coverage      # With coverage
 
 # E2E tests
 npm run test:e2e            # All E2E tests
-npm run test:visual         # Visual regression only
 
 # Provider comparison (requires mock servers)
 npm run test:providers
@@ -288,40 +279,6 @@ src/
 └── __tests__/
     └── provider-comparison.test.ts  # Integration tests
 ```
-
----
-
-## Mock Servers
-
-Development mock servers replay recorded data for testing without live dependencies.
-
-### Mock C123 TCP Server
-
-Simulates the C123 server TCP protocol:
-
-```bash
-# With recording file
-npm run mock:tcp -- -f ../analysis/recordings/rec-2025-12-28T09-34-10.jsonl
-
-# Custom port
-npm run mock:tcp -- -f recording.jsonl -p 4001
-```
-
-### Mock CLI WebSocket Server
-
-Simulates legacy CLI protocol:
-
-```bash
-# With recording file
-npm run mock:ws -- -f ../analysis/recordings/rec-2025-12-28T09-34-10.jsonl
-
-# Custom port
-npm run mock:ws -- -f recording.jsonl -p 8080
-```
-
-### Creating Recordings
-
-Recordings are JSONL files with timestamped messages from live sessions. See existing recordings in `../analysis/recordings/`.
 
 ---
 

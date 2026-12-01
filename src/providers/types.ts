@@ -76,7 +76,6 @@ export interface ProviderError {
  * Implementations:
  * - CLIProvider: WebSocket connection to CLI tool (port 8081)
  * - C123Provider: Direct TCP connection to timing system (future)
- * - ReplayProvider: Replay recorded sessions for development
  */
 export interface DataProvider {
   /**

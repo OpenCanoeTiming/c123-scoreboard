@@ -11,7 +11,7 @@ import type {
  * Manages callback subscriptions for data providers
  *
  * Centralizes the callback Set management pattern that was duplicated
- * in CLIProvider and ReplayProvider.
+ * in the providers.
  */
 export class CallbackManager {
   private resultsCallbacks = new Set<(data: ResultsData) => void>()

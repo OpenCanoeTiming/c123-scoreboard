@@ -1,5 +1,5 @@
 /**
- * Shared parsing utilities for CLI and Replay providers
+ * Shared parsing utilities for the CLI provider
  *
  * These functions parse incoming WebSocket message data into strongly typed
  * result and competitor objects.

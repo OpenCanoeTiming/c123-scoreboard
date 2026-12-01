@@ -19,9 +19,6 @@ npm test -- --run --coverage
 # Integrační test CLI vs C123 (vyžaduje mock servery)
 npm run test:providers
 
-# Vizuální testy Playwright
-npm run test:visual
-
 # E2E testy Playwright (všechny)
 npm run test:e2e
 
@@ -91,29 +88,6 @@ src/
 
 ---
 
-## Mock servery pro vývoj
-
-```bash
-# Mock TCP server (Canoe123 protokol)
-npm run mock:tcp -- -f ../c123-protocol-docs/recordings/rec-2025-12-28T09-34-10.jsonl
-
-# Mock WS server (CLI protokol)
-npm run mock:ws -- -f ../c123-protocol-docs/recordings/rec-2025-12-28T09-34-10.jsonl
-```
-
-Mock servery přehrávají nahrávky ze závodů a umožňují testování bez živého C123 serveru.
-
----
-
-## Nahrávky
-
-| Nahrávka | Popis |
-|----------|-------|
-| `../c123-protocol-docs/recordings/rec-2025-12-28T09-34-10.jsonl` | Úvodní nahrávka s TCP (Canoe123) i WS (CLI) daty |
-
-Formát JSONL obsahuje timestampy a data z obou protokolů pro synchronní replay.
-
----
 
 ## Testovací pokrytí
 
@@ -143,9 +117,9 @@ Formát JSONL obsahuje timestampy a data z obou protokolů pro synchronní repla
 - **Layout módy** - vertical, ledwall
 - **Scrolling behavior** - auto-scroll, highlight
 
-**CI:** `npm run test:e2e:ci` spouští `layout`, `dynamic`, `scroll` a `visual` s `--ignore-snapshots` — screenshot baseliny jsou renderované lokálně a na CI runneru se liší font rendering. Screenshoty se ověřují lokálně (`npx playwright test tests/e2e/visual.spec.ts tests/e2e/layout.spec.ts`).
+**CI:** `npm run test:e2e:ci` spouští `fixture`, `layout`, `dynamic`, `scroll`, `visual` a `ledwall-fit` s `--ignore-snapshots` — screenshot baseliny jsou renderované lokálně a na CI runneru se liší font rendering. Screenshoty se ověřují lokálně (`npx playwright test tests/e2e/visual.spec.ts tests/e2e/layout.spec.ts`).
 
-**Deterministické screenshoty:** replay i přechodné stavy UI (highlight, departing) běží na reálném čase. Screenshot testy proto používají `openSettledReplay()` z `tests/e2e/helpers/replay.ts`, který zmrazí hodiny stránky (`page.clock`) a posune je explicitně až za `pauseAfter` a vypršení všech přechodných stavů.
+**Deterministické screenshoty:** přechodné stavy UI (highlight, departing) běží na hodinách stránky. E2E specy proto otevírají `?source=fixture` přes `openFixture()` z `tests/e2e/helpers/fixture.ts`, který nainstaluje hodiny stránky (`page.clock`), posune je o kroky fixture (`steps`) a případně za vypršení všech přechodných stavů (`settle`). Stav v daném okamžiku určuje počet kroků fixture, ne čekání na reálný čas.
 
 ---
 

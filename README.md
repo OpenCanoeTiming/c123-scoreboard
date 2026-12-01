@@ -22,7 +22,7 @@ npm install
 npm run dev
 ```
 
-Opens at http://localhost:5173 with sample replay data.
+Opens at http://localhost:5173. Add `?source=fixture&fixture=slalom-populated-board` for sample data.
 
 ### Connect to C123 Server
 
@@ -80,9 +80,7 @@ For dedicated displays, [FullPageOS](https://github.com/guysoft/FullPageOS) turn
 
 | Parameter | Values | Default | Description |
 |-----------|--------|---------|-------------|
-| `source` | `c123`, `replay` | `c123` | Data source |
-| `speed` | number | `10` | Replay speed multiplier |
-| `loop` | `true`, `false` | `true` | Loop replay |
+| `source` | `fixture` | - | Synthetic fixture (with `fixture=<id>`); without it the live server |
 
 ### Examples
 
@@ -194,14 +192,13 @@ src/
 ├── components/      # React components
 ├── context/         # State management
 ├── hooks/           # useLayout, useAutoScroll, useAssets
-├── providers/       # C123ServerProvider, ReplayProvider
+├── providers/       # C123ServerProvider
 ├── styles/          # CSS
 ├── types/           # TypeScript definitions
 └── utils/           # Utilities
 
 public/
-├── assets/          # Default logos and banners
-└── recordings/      # Replay files for development
+└── assets/          # Default logos and banners
 ```
 
 ## Requirements
