@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { openSettledReplay } from './helpers/replay'
+import { openFixture } from './helpers/fixture'
 
 /**
  * Scaled ledwall (?type=ledwall&displayRows=N): the whole board must fit the
@@ -15,10 +15,7 @@ for (const vp of viewports) {
   for (const rows of [3, 5, 8, 12, 20]) {
     test(`displayRows=${rows} fits ${vp.name} ${vp.width}x${vp.height}`, async ({ page }) => {
       await page.setViewportSize({ width: vp.width, height: vp.height })
-      await openSettledReplay(
-        page,
-        `type=ledwall&displayRows=${rows}&speed=100&pauseAfter=500&disableScroll=true`
-      )
+      await openFixture(page, `type=ledwall&displayRows=${rows}&disableScroll=true`, { steps: 'end', settle: true })
 
       const m = await page.evaluate((n) => {
         const bibs = document.querySelectorAll('[data-testid="results-list"] [data-bib]')

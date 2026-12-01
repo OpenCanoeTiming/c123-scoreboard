@@ -1,4 +1,5 @@
 import { test, expect, Page } from '@playwright/test'
+import { openFixture } from './helpers/fixture'
 
 /**
  * E2E tests for auto-scroll functionality.
@@ -69,7 +70,7 @@ test.describe('Auto-scroll behavior', () => {
 
   test('results list is visible and functional', async ({ page }) => {
     await page.setViewportSize({ width: 1080, height: 1920 })
-    await page.goto('/?source=replay&type=vertical&speed=100&pauseAfter=500&disableScroll=true')
+    await openFixture(page, 'type=vertical&disableScroll=true', { steps: 'end', settle: true })
     await waitForDataLoad(page)
 
     // Verify results list is visible
@@ -85,7 +86,7 @@ test.describe('Auto-scroll behavior', () => {
 
   test('ledwall with displayRows renders correctly', async ({ page }) => {
     await page.setViewportSize({ width: 1920, height: 1080 })
-    await page.goto('/?source=replay&type=ledwall&displayRows=5&speed=100&pauseAfter=500&disableScroll=true')
+    await openFixture(page, 'type=ledwall&displayRows=5&disableScroll=true', { steps: 'end', settle: true })
     await waitForDataLoad(page)
 
     // Verify results list is visible and has fixed height for scrolling
@@ -97,6 +98,8 @@ test.describe('Auto-scroll behavior', () => {
         height: style.height,
         overflow: style.overflowY,
         rowCount: list.querySelectorAll('[data-bib]').length,
+        scrollHeight: list.scrollHeight,
+        clientHeight: list.clientHeight,
       }
     })
 
@@ -104,13 +107,15 @@ test.describe('Auto-scroll behavior', () => {
     expect(listInfo!.rowCount).toBeGreaterThan(0)
     // Container should have fixed height when displayRows is set
     expect(listInfo!.height).not.toBe('auto')
+    // The board holds more rows than displayRows shows, so the list has something to scroll
+    expect(listInfo!.scrollHeight).toBeGreaterThan(listInfo!.clientHeight)
   })
 })
 
 test.describe('Scroll row spacing calculation', () => {
   test('measures actual row spacing including margins', async ({ page }) => {
     await page.setViewportSize({ width: 1080, height: 1920 })
-    await page.goto('/?source=replay&type=vertical&speed=100&pauseAfter=500&disableScroll=true')
+    await openFixture(page, 'type=vertical&disableScroll=true', { steps: 'end', settle: true })
     await waitForDataLoad(page)
 
     // Measure row spacing
