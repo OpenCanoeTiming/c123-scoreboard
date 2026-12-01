@@ -1,6 +1,6 @@
 # Remote Configuration
 
-Scoreboard V3 podporuje vzdálenou konfiguraci přes C123 Server pomocí WebSocket zpráv.
+Scoreboard podporuje vzdálenou konfiguraci přes C123 Server pomocí WebSocket zpráv na samostatné cestě `/ws/client`, mimo kontrakt (c123-server RULINGS R-26).
 
 ---
 
@@ -258,38 +258,14 @@ Server může přiřadit clientId přes ConfigPush:
 
 ## WebSocket připojení
 
-### URL formát
+Konfigurační kanál má vlastní cestu, oddělenou od datového `/ws`:
 
 ```
-ws://{server}:27123/ws
-ws://{server}:27123/ws?clientId={id}
+ws://{server}:27123/ws/client
+ws://{server}:27123/ws/client?clientId={id}
 ```
 
-### Příklad
-
-```typescript
-// Bez clientId (identifikace podle IP)
-const ws = new WebSocket('ws://192.168.1.50:27123/ws')
-
-// S clientId
-const ws = new WebSocket('ws://192.168.1.50:27123/ws?clientId=scoreboard-1')
-```
-
-### Handshake
-
-Po připojení server pošle `Connected` zprávu:
-
-```json
-{
-  "type": "Connected",
-  "timestamp": "2024-01-15T10:30:00Z",
-  "data": {
-    "version": "1.0.0",
-    "c123Connected": true,
-    "xmlLoaded": true
-  }
-}
-```
+`clientId` se bere z URL parametru, jinak z `localStorage` (`c123-clientId`). Bez něj server klienta identifikuje podle IP. Po zavření socketu se kanál znovu připojí po `CLIENT_RECONNECT_DELAY_MS` (1 s).
 
 ---
 
@@ -299,35 +275,14 @@ Po připojení server pošle `Connected` zprávu:
 
 | Soubor | Popis |
 |--------|-------|
-| `src/providers/C123ServerProvider.ts` | Hlavní provider, ConfigPush handling |
-| `src/providers/utils/discovery-client.ts` | Auto-discovery, clientId management |
+| `src/config/clientChannel.ts` | Kanál `/ws/client`: ConfigPush, ClientState, ForceRefresh, clientId |
+| `src/config/discovery-client.ts` | Auto-discovery serveru (`/api/discover`) |
 | `src/utils/assetStorage.ts` | Asset persistence, validace |
 | `src/hooks/useAssets.ts` | React hook pro assety |
-| `src/types/c123server.ts` | TypeScript typy pro zprávy |
 
-### handleConfigPush flow
+### Použití ConfigPush
 
-```typescript
-// 1. Validace a uložení assetů
-const newAssets = validateAssets(data.assets)
-if (hasChanges(currentAssets, newAssets)) {
-  saveAssets(newAssets)  // localStorage
-}
-
-// 2. Aktualizace URL parametrů
-const url = new URL(window.location.href)
-if (data.clientId) url.searchParams.set('clientId', data.clientId)
-if (data.type) url.searchParams.set('type', data.type)
-// ... další parametry
-
-// 3. Reload pokud se změnilo URL nebo assety
-if (url.href !== window.location.href || hasAssetChanges) {
-  window.location.href = url.href
-}
-
-// 4. ClientState response
-sendClientState(data)
-```
+ConfigPush se aplikuje takto: layout parametry se zapíšou do URL stránky, assety a clientId do `localStorage`, potom stránka načte novou URL. ClientState se odešle po otevření socketu a po každém ConfigPush.
 
 ---
 

@@ -1,321 +1,44 @@
-# Testování - Canoe Scoreboard V3
-
-Kompletní přehled testování projektu včetně příkazů, struktury a pokynů pro psaní testů.
-
----
-
-## Příkazy
+# Testing
 
 ```bash
-# Unit testy (725+ testů) - watch mode
-npm test
-
-# Unit testy - single run
-npm test -- --run
-
-# Unit testy - s coverage reportem
-npm test -- --run --coverage
-
-# Integrační test CLI vs C123 (vyžaduje mock servery)
-npm run test:providers
-
-# E2E testy Playwright (všechny)
-npm run test:e2e
-
-# Lint kontrola
-npm run lint
-
-# Build
+npm test -- --run        # unit and tier-3 tests (vitest, jsdom), single run
+npm run lint             # includes the timer rule
+npx tsc -b               # typecheck
 npm run build
+npm run test:e2e:ci      # Playwright on synthetic fixtures (no server needed)
+npm run check:race       # tier 4, local only, see below
 ```
 
----
+## Tiers
 
-## Testovací stack
+Tiers and the Clock rule are defined in c123-server `docs/arch/TEST-ARCHITECTURE.md` (sections 3 and 5). In this repository:
 
-| Technologie | Účel |
-|-------------|------|
-| **Vitest** | Unit testy, fast HMR, ESM native |
-| **Testing Library** | React component testing |
-| **Playwright** | E2E a vizuální testy |
-| **jsdom** | DOM environment pro unit testy |
+| Tier | What | Where |
+|------|------|-------|
+| 1 | Pure units: formatting, store functions, selectors, hooks | `src/**/*.test.ts(x)`, `src/**/__tests__/` |
+| 3 | Behaviour: a synthetic fixture fed through store and view-model with a fake Clock | `src/fixture/harness.ts`, `src/view/*.test.ts(x)`; fixtures in `tests/fixtures/synthetic/` |
+| e2e | The built board in a browser, fixtures through `?source=fixture&fixture=<id>`, both layouts | `tests/e2e/*.spec.ts` (`npm run test:e2e:ci`) |
+| 4 | The whole line against a real recording | `npm run check:race` (local, not in CI) |
 
-**Konfigurace:** `vitest.config.ts`
+There are no tier-1 tests of interpretation logic: the board holds none (finish, gates, rank and run merging come from the server).
 
----
+## Fixtures
 
-## Struktura testů
+A fixture is a JSON file of contract messages with a header naming the contract version (`slalom-populated-board`, `slalom-finish`, `slalom-two-on-course`, ...). The harness refuses a fixture produced against another contract version than the pinned package. Time in a fixture and in tests passes only through the fake Clock (`src/clock/fakeClock.ts`); the e2e specs use Playwright's `page.clock`.
 
-```
-src/
-├── __tests__/                    # Integrační testy
-│   └── provider-comparison.test.ts
-├── components/
-│   ├── __tests__/                # Component testy
-│   │   ├── Title.test.tsx
-│   │   └── snapshots/            # Snapshot testy
-│   │       ├── CurrentCompetitor.snapshot.test.tsx
-│   │       ├── ResultRow.snapshot.test.tsx
-│   │       └── ...
-│   └── ComponentName/
-│       └── __tests__/            # Testy specifické pro komponentu
-│           └── ComponentName.test.tsx
-├── hooks/
-│   └── __tests__/                # Hook testy
-│       ├── useHighlight.test.ts
-│       ├── useAutoScroll.test.ts
-│       └── ...
-├── providers/
-│   ├── __tests__/                # Provider testy
-│   │   ├── CLIProvider.test.ts
-│   │   └── c123ServerMapper.test.ts
-│   └── utils/
-│       └── __tests__/            # Utility testy
-│           ├── br1br2Merger.test.ts
-│           ├── clientId.test.ts
-│           └── ...
-└── utils/
-    └── __tests__/                # Utility testy
-        ├── raceUtils.test.ts
-        ├── formatTime.test.ts
-        └── ...
-```
+## Component tests
 
-**Konvence:**
-- Testovací soubory: `*.test.ts` nebo `*.test.tsx`
-- Umístění: složka `__tests__/` vedle testovaného kódu
-- Snapshot testy: `*.snapshot.test.tsx`
+Components render a `BoardView`. Tests build one with the helpers in `src/test/views.ts` and render the component; nothing reaches the store or the contract from `src/components` (guard: `src/components/__tests__/importBoundary.test.ts`).
 
----
+## Guards
 
+| Guard | Fails when |
+|-------|------------|
+| `src/clock/clock-lint-rule.test.ts` | the timer rule stops covering a folder of `src/` other than `src/clock/` |
+| `src/__tests__/legacyProducerGone.test.ts` | finish detection, gate parsing or `src/providers` come back |
+| `src/components/__tests__/importBoundary.test.ts` | a component imports past the BoardView seam |
+| `src/contract/__tests__/contract-package.test.ts` | the pinned contract package changes under the board |
 
-## Testovací pokrytí
+## Real-race check (tier 4)
 
-### Unit testy (725+)
-
-| Modul | Testy | Popis |
-|-------|-------|-------|
-| `raceUtils.ts` | 45 | BR1/BR2 utility funkce |
-| `c123ServerMapper.ts` | 36 | Mapování C123 zpráv |
-| `C123ServerProvider.ts` | 31 | WebSocket provider |
-| `CLIProvider.ts` | 27 | CLI fallback provider |
-| `formatName.ts` | 25 | Formátování jmen závodníků |
-| `assetStorage.ts` | 23 | LocalStorage pro assety |
-| `parseGates.ts` | 21 | Parsování penalizací |
-| `formatTime.ts` | 18 | Formátování časů |
-| `clientId.ts` | 17 | Client ID management |
-| `detectFinish.ts` | 16 | Detekce dojetí |
-| `validation.ts` | 16 | Validace URL a dat |
-| `messageHandlers.ts` | 15 | ConfigPush/ForceRefresh handlers |
-| `br1br2Merger.ts` | 12 | BR2Manager a merge logika |
-| `useAssets.ts` | 8 | Asset loading hook |
-| Komponenty | ~100+ | React komponenty, snapshots |
-
-### E2E testy (Playwright)
-
-- **Vizuální srovnání CLI vs C123** - screenshot comparison
-- **Layout módy** - vertical, ledwall
-- **Scrolling behavior** - auto-scroll, highlight
-
-**CI:** `npm run test:e2e:ci` spouští `fixture`, `layout`, `dynamic`, `scroll`, `visual` a `ledwall-fit` s `--ignore-snapshots` — screenshot baseliny jsou renderované lokálně a na CI runneru se liší font rendering. Screenshoty se ověřují lokálně (`npx playwright test tests/e2e/visual.spec.ts tests/e2e/layout.spec.ts`).
-
-**Deterministické screenshoty:** přechodné stavy UI (highlight, departing) běží na hodinách stránky. E2E specy proto otevírají `?source=fixture` přes `openFixture()` z `tests/e2e/helpers/fixture.ts`, který nainstaluje hodiny stránky (`page.clock`), posune je o kroky fixture (`steps`) a případně za vypršení všech přechodných stavů (`settle`). Stav v daném okamžiku určuje počet kroků fixture, ne čekání na reálný čas.
-
----
-
-## Jak psát testy
-
-### Základní struktura
-
-```typescript
-import { describe, it, expect } from 'vitest'
-import { myFunction } from '../myModule'
-
-describe('myFunction', () => {
-  it('returns expected result for valid input', () => {
-    expect(myFunction('input')).toBe('expected')
-  })
-
-  it('handles edge case', () => {
-    expect(myFunction('')).toBeNull()
-  })
-})
-```
-
-### Parametrizované testy
-
-```typescript
-describe('isBR2Race', () => {
-  it.each([
-    ['K1M_ST_BR2_6', true],
-    ['C1W_LT_BR2_1', true],
-    ['K1M_ST_BR1_6', false],
-  ])('returns %s for race "%s"', (raceId, expected) => {
-    expect(isBR2Race(raceId)).toBe(expected)
-  })
-})
-```
-
-### React komponenty
-
-```typescript
-import { render, screen } from '@testing-library/react'
-import { MyComponent } from '../MyComponent'
-
-describe('MyComponent', () => {
-  it('renders title', () => {
-    render(<MyComponent title="Test" />)
-    expect(screen.getByText('Test')).toBeInTheDocument()
-  })
-})
-```
-
-### Async testy
-
-```typescript
-it('fetches data', async () => {
-  const result = await fetchData()
-  expect(result).toEqual({ data: 'value' })
-})
-```
-
-### Mocking
-
-```typescript
-import { vi } from 'vitest'
-
-// Mock module
-vi.mock('../api', () => ({
-  fetchData: vi.fn().mockResolvedValue({ data: 'mocked' })
-}))
-
-// Mock function
-const mockFn = vi.fn()
-mockFn.mockReturnValue('result')
-
-// Spy
-const spy = vi.spyOn(object, 'method')
-```
-
-### Snapshot testy
-
-```typescript
-import { render } from '@testing-library/react'
-
-it('matches snapshot', () => {
-  const { container } = render(<MyComponent />)
-  expect(container).toMatchSnapshot()
-})
-```
-
----
-
-## Test setup
-
-Globální setup v `src/test/setup.ts`:
-
-```typescript
-import '@testing-library/jest-dom'
-
-// Mock window.matchMedia
-Object.defineProperty(window, 'matchMedia', {
-  value: vi.fn().mockImplementation(query => ({
-    matches: false,
-    media: query,
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
-  })),
-})
-```
-
----
-
-## Testování proti V2
-
-Pro ověření kompatibility je doporučeno testovat V3 proti V2 na stejné sadě vstupních dat:
-
-1. Pustit C123 server proti nahrávce
-2. Spustit V2 a V3 scoreboard současně
-3. Porovnat zobrazení - musí být ZCELA STEJNÉ (kromě BR1/BR2 merge)
-
-```bash
-# Terminal 1: C123 server s nahrávkou
-cd ../c123-server && npm run dev -- --replay ../analysis/recordings/...
-
-# Terminal 2: V2 scoreboard
-cd ../canoe-scoreboard-v2 && npm run dev
-
-# Terminal 3: V3 scoreboard
-npm run dev
-```
-
----
-
-## Časté problémy
-
-### Test timeout
-
-```typescript
-it('long running test', async () => {
-  // ...
-}, 10000) // 10s timeout
-```
-
-### React warnings
-
-Pokud test způsobuje React warnings o state updates:
-
-```typescript
-import { act } from '@testing-library/react'
-
-await act(async () => {
-  // state-changing operation
-})
-```
-
-### Mock cleanup
-
-```typescript
-import { beforeEach, afterEach, vi } from 'vitest'
-
-beforeEach(() => {
-  vi.useFakeTimers()
-})
-
-afterEach(() => {
-  vi.useRealTimers()
-  vi.restoreAllMocks()
-})
-```
-
----
-
-## CI/CD
-
-### Lokální simulace CI
-
-Před commitem spusť kompletní validaci:
-
-```bash
-npm run lint && npm test -- --run && npm run build
-```
-
-### Pre-commit checklist
-
-1. `npm run lint` - žádné ESLint chyby
-2. `npm test -- --run` - všechny testy projdou
-3. `npm run build` - build proběhne bez chyb
-
-### Coverage report
-
-```bash
-npm test -- --run --coverage
-```
-
-Coverage report se generuje do složky `coverage/`. Otevři `coverage/index.html` pro HTML report.
-
-**Cílové pokrytí:**
-- Utility funkce: 80%+
-- Mappery: 90%+
-- Providers: 70%+
-- Komponenty: 60%+
+See "Real-race check" in `CLAUDE.md` and the header of `scripts/race-check.mjs`. It needs a c123-server started with `npm run dev:env` and a built `dist/`.

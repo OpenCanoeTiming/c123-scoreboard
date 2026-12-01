@@ -1,66 +1,13 @@
-# Timing konstanty - Canoe Scoreboard V3
+# Display timing
 
-Všechny timeouty a grace period používané ve scoreboardu.
+The lifetimes below are the board's own display policy, defined in `src/view/displayPolicy.ts`. Each is measured from the receipt of the event that starts it, read through the injected `Clock`, and re-evaluated on a Clock tick every `TICK_PERIOD_MS`, so a lifetime ends no later than one tick after its deadline.
 
----
+| Constant | Value | Purpose |
+|----------|-------|---------|
+| `FINISH_DISPLAY_DURATION` | 8000 ms | A finisher stays on top of the board |
+| `FINISHED_GRACE_PERIOD` | 5000 ms | A finisher still counts as on course (Phase choice) |
+| `HIGHLIGHT_DURATION` | 5000 ms | The finisher's result row is highlighted |
+| `DEPARTING_TIMEOUT` | 3000 ms | An athlete whose run ends in a mark stays on the row as departing |
+| `TICK_PERIOD_MS` | 250 ms | Clock tick on which the lifetimes are re-evaluated |
 
-## Přehled konstant
-
-| Konstanta | Hodnota | Soubor | Účel |
-|-----------|---------|--------|------|
-| `HIGHLIGHT_DURATION` | 5 000 ms | `constants.ts` | Jak dlouho je výsledek zvýrazněn (žlutý řádek) |
-| `DEPARTING_TIMEOUT` | 3 000 ms | `constants.ts` | Jak dlouho se zobrazuje "odcházející" závodník |
-| `FINISHED_GRACE_PERIOD` | 5 000 ms | `constants.ts` | Jak dlouho závodník s dtFinish zůstane v onCourse |
-
----
-
-## Konstanty v useAutoScroll.ts
-
-| Konstanta | Hodnota | Účel |
-|-----------|---------|------|
-| `pendingHighlightTimeout` | 10 000 ms | Max čekání na Results po detekci dtFinish |
-| `highlightViewTime` | 5 000 ms | Doba zobrazení highlighted row |
-| `pageInterval` (vertical) | 12 000 ms | Interval mezi scroll stránkami |
-| `pageInterval` (ledwall) | 3 000 ms | Rychlejší scroll pro LED wall |
-
----
-
-## Flow: Závodník dojede
-
-```
-Závodník na trati (dtStart)
-         │
-         ▼
-    Dojede (dtFinish) ──────────────────────────────┐
-         │                                          │
-         ▼                                          ▼
-  pendingHighlightBib = bib              Zůstává v onCourse
-  pendingHighlightTimestamp = now()      (FINISHED_GRACE_PERIOD = 5s)
-         │                                          │
-         │                                          ▼
-         │                               Po 5s zmizí z tratě
-         │
-         ▼
-   Čeká na Results (max 10s)
-         │
-         ├─── Results přijdou ─────────────┐
-         │                                  ▼
-         │                         highlightBib = bib
-         │                         Scroll k výsledku
-         │                         departingCompetitor = null
-         │                                  │
-         │                                  ▼
-         │                         HIGHLIGHT_DURATION (5s)
-         │                         Žlutý řádek ve výsledcích
-         │
-         └─── Results nepřijdou do 10s ───► pendingHighlight vyprší
-```
-
----
-
-## Použití v kódu
-
-- **`useHighlight.ts`**: `useTimestamp(highlightTimestamp, HIGHLIGHT_DURATION)`
-- **`useDeparting.ts`**: `useTimestamp(departedAt, DEPARTING_TIMEOUT)`
-- **`ScoreboardContext.tsx`**: Grace period filtrování v SET_ON_COURSE reducer
-- **`ScoreboardContext.tsx:211`**: `pendingAge < 10000` v SET_RESULTS reducer
+Auto-scroll timings (page interval, view time of a highlighted row) live in `src/hooks/useAutoScroll.ts` and also run on the Clock.

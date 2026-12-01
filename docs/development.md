@@ -1,6 +1,6 @@
-# Development Guide - Canoe Scoreboard V3
+# Development Guide
 
-This guide covers everything needed to develop and contribute to the Scoreboard V3 project.
+How to develop the scoreboard. The design it implements is in c123-server `docs/arch/` (CONTRACTS section 7, CLIENT-OBLIGATIONS "c123-scoreboard").
 
 ---
 
@@ -10,30 +10,16 @@ This guide covers everything needed to develop and contribute to the Scoreboard 
 |-------------|---------|-------|
 | Node.js | 20+ | LTS recommended |
 | npm | 10+ | Comes with Node.js |
-| Git | 2.x | Version control |
-
-### Recommended IDE
-
-**VS Code** with extensions:
-- ESLint - linting integration
-- TypeScript and JavaScript - language support
-- Prettier - code formatting (optional)
+| `NODE_AUTH_TOKEN` | | A token with `read:packages`, for `@opencanoetiming/c123-contract` on GitHub Packages |
 
 ---
 
 ## Quick Start
 
 ```bash
-# Clone and install
-cd /workspace/csb-v2/canoe-scoreboard-v3
-npm install
-
-# Start development server
-npm run dev
-# Opens at http://localhost:5173
-
-# Run tests
-npm test
+NODE_AUTH_TOKEN=<token> npm ci
+npm run dev          # http://localhost:5173
+npm test -- --run
 ```
 
 ---
@@ -41,53 +27,25 @@ npm test
 ## Project Structure
 
 ```
-canoe-scoreboard-v3/
-├── src/
-│   ├── App.tsx              # Main application component
-│   ├── main.tsx             # Entry point
-│   ├── components/          # React components
-│   │   ├── ConnectionStatus/
-│   │   ├── CurrentCompetitor/
-│   │   ├── DebugView/
-│   │   ├── ErrorBoundary/
-│   │   ├── EventInfo/
-│   │   ├── Footer/
-│   │   ├── Layout/
-│   │   ├── OnCourseDisplay/
-│   │   ├── ResultsList/
-│   │   └── TimeDisplay/
-│   ├── context/             # React context (state management)
-│   │   └── ScoreboardContext/
-│   ├── hooks/               # Custom React hooks
-│   │   ├── useAssets.ts
-│   │   ├── useAutoScroll.ts
-│   │   ├── useDeparting.ts
-│   │   ├── useHighlight.ts
-│   │   └── useLayout.ts
-│   ├── providers/           # Data providers
-│   │   ├── C123ServerProvider.ts  # Primary - WebSocket
-│   │   ├── CLIProvider.ts         # Fallback - legacy
-│   │   ├── types.ts               # Provider interface
-│   │   └── utils/                 # Mappers, utilities
-│   ├── styles/              # CSS styles
-│   ├── types/               # TypeScript types
-│   ├── utils/               # Utility functions
-│   ├── test/                # Test setup
-│   └── test-utils/          # Test utilities
-├── tests/
-│   └── e2e/                 # Playwright E2E tests
-├── scripts/                 # Development scripts
-│   ├── mock-c123-tcp.ts     # Mock C123 TCP server
-│   ├── mock-cli-ws.ts       # Mock CLI WebSocket server
-│   └── c123-proxy.js        # Development proxy
-├── docs/                    # Documentation
-├── public/                  # Static assets
-├── vite.config.ts           # Vite configuration
-├── vitest.config.ts         # Vitest configuration
-├── playwright.config.ts     # Playwright configuration
-├── tsconfig.json            # TypeScript configuration
-└── eslint.config.js         # ESLint configuration
+src/
+├── App.tsx, main.tsx   # URL parameters, live and fixture producers
+├── clock/              # The Clock; the only place that calls real timers
+├── transport/          # REST hydration, /ws, liveness
+├── store/              # Domain state and its pure update functions
+├── view/               # selectBoardView, BoardView, display policy
+├── components/         # Render a BoardView
+├── hooks/              # useLayout, useAutoScroll, useFitScale, useAssets
+├── config/             # Server discovery, /ws/client channel
+├── fixture/            # Synthetic fixtures through the store, tier-3 harness
+├── contract/           # Guards on the pinned contract package
+├── styles/, utils/, test/
+tests/
+├── e2e/                # Playwright specs on fixtures
+└── fixtures/synthetic/ # Domain-state fixtures
+scripts/race-check.mjs  # Tier-4 real-race check (local)
 ```
+
+See [architecture.md](architecture.md).
 
 ---
 
@@ -95,50 +53,52 @@ canoe-scoreboard-v3/
 
 | Script | Description |
 |--------|-------------|
-| `npm run dev` | Start development server (Vite) |
-| `npm run build` | Build for production |
-| `npm run preview` | Preview production build |
-| `npm test` | Run unit tests (Vitest) |
-| `npm run test:ui` | Run tests with UI |
-| `npm run test:e2e` | Run E2E tests (Playwright) |
-| `npm run test:providers` | Run provider comparison tests |
-| `npm run lint` | Run ESLint |
+| `npm run dev` | Development server (Vite) |
+| `npm run build` | Typecheck and build for production |
+| `npm run preview` | Preview the production build |
+| `npm test` | Unit and tier-3 tests (Vitest) |
+| `npm run test:e2e` | All Playwright specs |
+| `npm run test:e2e:ci` | The Playwright specs CI runs (fixtures, no server) |
+| `npm run check:race` | Tier-4 check against a c123-server replaying a recording (local) |
+| `npm run lint` | ESLint, including the timer rule |
 
 ---
 
 ## Development Workflow
 
-### 1. Start with a fixture
-
-For development without a real C123 server:
+### 1. A synthetic fixture (no server)
 
 ```bash
 npm run dev
-
-# Open browser: http://localhost:5173/?source=fixture&fixture=slalom-populated-board
+# http://localhost:5173/?source=fixture&fixture=slalom-populated-board
 ```
 
-### 2. Connect to Real C123 Server
+Fixture ids are the file names in `tests/fixtures/synthetic/`.
+
+### 2. Against a c123-server
+
+In c123-server, start a recording player and the on-site process in one command (it needs the c123-protocol-docs repository for the recordings; see its README):
 
 ```bash
-# Start dev server
-npm run dev
-
-# Open with server parameter:
-# http://localhost:5173?server=192.168.1.100
+# in c123-server
+NODE_AUTH_TOKEN=$(gh auth token) C123_PROTOCOL_DOCS=../c123-protocol-docs \
+  npm run dev:env -- --recording 2026-04-19-jarni-ne-odp --speed 10 --state-dir <fresh dir>
+# stop it with: npm run dev:env -- --down --state-dir <dir>
 ```
 
-### 3. Test Changes
+The ports are in `<state-dir>/state.json`. Then open the board with the server port:
+
+```
+http://localhost:5173/?server=127.0.0.1:<serverPort>
+```
+
+Without `?server=` the board looks for a server on the network (discovery).
+
+### 3. Test changes
 
 ```bash
-# Run all unit tests
-npm test
-
-# Watch mode (runs on file changes)
-npm test -- --watch
-
-# Run specific test file
-npm test -- src/utils/__tests__/formatTime.test.ts
+npm test -- --run
+npm test -- src/view/selectBoardView.test.ts   # one file
 ```
 
 ---
@@ -154,11 +114,10 @@ npm test -- src/utils/__tests__/formatTime.test.ts
 
 ```typescript
 // Good
-import { Result } from '@/types'
-import { formatTime } from '@/utils'
+import { formatTime } from '@/utils/formatTime'
 
 // Avoid
-import { Result } from '../../types'
+import { formatTime } from '../../utils/formatTime'
 ```
 
 ### React Components
@@ -196,7 +155,7 @@ ComponentName/
 | Components | PascalCase | `ResultsList.tsx` |
 | Hooks | camelCase with `use` prefix | `useAutoScroll.ts` |
 | Utilities | camelCase | `formatTime.ts` |
-| Types/Interfaces | PascalCase | `Result`, `DataProvider` |
+| Types/Interfaces | PascalCase | `BoardView`, `ResultRowView` |
 | Constants | UPPER_SNAKE_CASE | `SCROLL_SPEED` |
 | CSS files | Component name | `ResultsList.css` |
 
@@ -213,17 +172,13 @@ ComponentName/
 ### Running Tests
 
 ```bash
-# Unit tests
-npm test                    # Run once
-npm test -- --watch         # Watch mode
+npm test                    # Watch mode
+npm test -- --run           # Run once
 npm test -- --coverage      # With coverage
-
-# E2E tests
-npm run test:e2e            # All E2E tests
-
-# Provider comparison (requires mock servers)
-npm run test:providers
+npm run test:e2e:ci         # Playwright on fixtures
 ```
+
+Time in tests passes only through the fake Clock; see [testing.md](testing.md).
 
 ### Writing Unit Tests
 
@@ -261,52 +216,17 @@ describe('Title', () => {
 
 ### Test Directory Structure
 
-```
-src/
-├── components/
-│   └── ComponentName/
-│       └── __tests__/
-│           └── ComponentName.test.tsx
-├── hooks/
-│   └── __tests__/
-│       └── useHookName.test.ts
-├── utils/
-│   └── __tests__/
-│       └── utilityName.test.ts
-├── providers/
-│   └── __tests__/
-│       └── providerName.test.ts
-└── __tests__/
-    └── provider-comparison.test.ts  # Integration tests
-```
+Tests sit next to the code (`*.test.ts(x)`) or in a `__tests__/` folder beside it; Playwright specs are in `tests/e2e/`.
 
 ---
 
 ## Debugging
 
-### Browser DevTools
+1. **React DevTools** - component tree
+2. **Network tab** - the `/ws` and `/ws/client` WebSockets and the REST hydration
+3. **A fixture** - reproduce a display problem with a synthetic fixture and `?source=fixture`
 
-1. **React DevTools** - component tree, state inspection
-2. **Network tab** - WebSocket messages
-3. **Console** - provider and state logs
-
-### Debug View
-
-Enable debug panel in the app:
-```
-http://localhost:5173?debug=true
-```
-
-### Console Logging
-
-Key prefixes in console:
-- `[C123Provider]` - C123 server provider events
-- `[CLIProvider]` - CLI provider events
-- `[ScoreboardContext]` - state updates
-
-### Common Issues
-
-See [troubleshooting.md](troubleshooting.md) for common problems and solutions.
+See [troubleshooting.md](troubleshooting.md) for common problems.
 
 ---
 
@@ -325,11 +245,10 @@ docs/documentation-topic
 Use conventional commits format:
 
 ```
-feat: add TcpSource with reconnect logic
-fix: correct XML parsing for Results
-test: add unit tests for FinishDetector
+feat: show the provisional mark on a result row
+fix: keep the finisher on top for the full display time
+test: add a fixture for a contradicted finish
 docs: update architecture documentation
-refactor: simplify provider interface
 ```
 
 ### Pre-Commit Checklist
@@ -343,18 +262,7 @@ Before committing:
 
 ## Path Aliases
 
-TypeScript path aliases configured in `tsconfig.app.json`:
-
-| Alias | Path |
-|-------|------|
-| `@/*` | `src/*` |
-| `@/components/*` | `src/components/*` |
-| `@/context/*` | `src/context/*` |
-| `@/providers/*` | `src/providers/*` |
-| `@/hooks/*` | `src/hooks/*` |
-| `@/styles/*` | `src/styles/*` |
-| `@/types/*` | `src/types/*` |
-| `@/utils/*` | `src/utils/*` |
+`@/*` resolves to `src/*` (`tsconfig.app.json`, `vite.config.ts`, `vitest.config.ts`).
 
 ---
 
@@ -384,8 +292,7 @@ VITE_BASE_URL=/scoreboard/ npm run build
 
 - [Architecture](architecture.md) - system design, data flow
 - [Components](components.md) - React component reference
-- [Data Providers](data-providers.md) - provider interface
 - [Configuration](configuration.md) - remote config
 - [URL Parameters](url-parameters.md) - URL parameter reference
-- [Testing](testing.md) - test commands
+- [Testing](testing.md) - test commands and guards
 - [Troubleshooting](troubleshooting.md) - common issues

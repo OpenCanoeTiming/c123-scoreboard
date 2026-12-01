@@ -1,92 +1,41 @@
-# Troubleshooting - Canoe Scoreboard V3
+# Troubleshooting
 
 ---
 
-## Scoreboard se nepřipojí k serveru
+## The board does not connect to the server
 
-1. Zkontrolujte že C123 server běží: `curl http://host:port/api/discover`
-2. Zkontrolujte CORS nastavení na serveru
-3. Ověřte WebSocket port (typicky stejný jako HTTP)
-
----
-
-## Závodník na trati bliká/mizí
-
-**Příčina:** C123 server posílá OnCourse po jednom závodníkovi (partial messages)
-
-**Řešení:**
-- Detekce v `c123ServerMapper.ts`: `total > competitors.length`
-- Context merguje partial do existujícího seznamu místo nahrazení
+1. Check that the server runs: `curl http://host:port/api/discover`.
+2. Open the board with `?server=host:port`; without it the board runs discovery and shows an error screen when it finds no server.
+3. Check CORS on the server and that the WebSocket path `/ws` is reachable (Network tab).
 
 ---
 
-## Výsledky se nezobrazují
+## The board shows the connection as lost
 
-1. Zkontrolujte `activeRaceId` - Results jsou filtrovány podle aktuální kategorie
-2. Ověřte že Results message obsahuje správný `raceId`
-3. Při změně kategorie se Results mažou (očekávané chování)
+The transport expects `sources.updated` at least every `HEARTBEAT_MS` (10 s) and treats two missed intervals (`LIVENESS_TIMEOUT_MS`, 20 s) as a dead connection. It then shows what it holds, marked stale, and repeats the whole handshake (REST hydration, then `/ws`) after `RECONNECT_DELAY_MS` (1 s). If it never recovers, look at the REST calls and the `/ws` upgrade in the Network tab.
 
 ---
 
-## Highlight nefunguje po dojetí
+## Results do not show
 
-**Princip:** Highlight je timestamp-based, ne diff-based
-
-**Flow:**
-1. dtFinish → pendingHighlightBib
-2. Čeká na Results (max 10s)
-3. Results přijdou → highlightBib aktivován
-
-**Debug:**
-- Zkontrolujte `onCourseFinishedAt` v dev tools
-- Timeout 10s pokud Results nepřijdou
+- The board shows one Phase, chosen from `Phase.status`, stage, programme order, the on-course set and `Standing.asOf` (`src/view/phaseChoice.ts`). `?category=` pins a class.
+- Reproduce with a synthetic fixture (`?source=fixture&fixture=<id>`) to tell a display problem from a data problem.
 
 ---
 
-## DNS/DNF/DSQ zobrazení
+## No highlight after a finish
 
-- Zobrazuje se pouze explicitní status z dat (ne inference)
-- Prázdný čas bez statusu = `---`
-- Styl: šedá, italic, opacity 0.7
+The finish comes from the server (`status` becoming `finished`); the board detects none. The highlight lasts `HIGHLIGHT_DURATION` from the receipt of that status (see [timing.md](timing.md)). Check in the Network tab that the Attempt delta arrived.
 
 ---
 
-## WebSocket reconnect problémy
+## DNS/DNF/DSQ display
 
-**Příznaky:** Scoreboard se odpojí a nereconnectuje
-
-**Kontrola:**
-1. Network tab v dev tools - WebSocket connection status
-2. Console log pro reconnect pokusy
-3. Ověřte že server podporuje WebSocket upgrade
-
-**Řešení:**
-- Provider má exponential backoff reconnect
-- Po reconnectu se provede REST sync
+- Only the explicit mark delivered by the server is shown, never an inference.
+- An empty time without a mark is shown as `---`.
 
 ---
 
-## React StrictMode double-mount
+## Duplicate WebSocket connections in development
 
-**Příznaky:** Duplikované WebSocket připojení v development módu
-
-**Příčina:** React 18 StrictMode volá useEffect dvakrát
-
-**Řešení:** Deduplikace connect volání v providerech (implementováno)
-
----
-
-## Partial OnCourse messages
-
-**Příznaky:** Když jsou 2+ závodníci na trati, jeden "pohasíná"
-
-**Příčina:** C123 server posílá OnCourse střídavě:
-```
-Zpráva 1: {total: 2, competitors: [závodník A]}
-Zpráva 2: {total: 2, competitors: [závodník B]}
-```
-
-**Řešení:**
-- Mapper detekuje `total > competitors.length` → partial message
-- Context merguje partial do existujícího seznamu
-- Grace period 5s pro závodníky s dtFinish
+React StrictMode mounts effects twice in development, so two connections may appear briefly; the first is closed on cleanup.
