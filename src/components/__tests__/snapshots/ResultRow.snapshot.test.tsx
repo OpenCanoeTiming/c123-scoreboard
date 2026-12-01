@@ -1,54 +1,40 @@
 import { describe, it, expect } from 'vitest'
-import type { ComponentProps } from 'react'
 import { render } from '@testing-library/react'
-import { ResultRow as ResultRowComponent } from '../../ResultsList/ResultRow'
-import { toResultRowView } from '@/view/legacyAdapter'
+import { ResultRow } from '../../ResultsList/ResultRow'
+import type { ResultRowView } from '@/view/boardView'
+import { resultRow, timeCell } from '@/test/views'
 
-type Result = Parameters<typeof toResultRowView>[0]
-
-// Renders a legacy result through the legacy adapter, as the board does
-function ResultRow({
-  result,
-  isBR2 = false,
-  ...props
-}: Omit<ComponentProps<typeof ResultRowComponent>, 'row'> & { result: Result; isBR2?: boolean }) {
-  return <ResultRowComponent row={toResultRowView(result, { bestRun: isBR2 })} {...props} />
-}
-
-const baseResult: Result = {
-  rank: 1,
+const baseResult: ResultRowView = resultRow({
+  rank: '1.',
   bib: '42',
   name: 'NOVAK Jan',
-  club: 'SKP Praha',
-  time: '95.32',
-  total: '95.32',
-  pen: 0,
+  result: timeCell('95.32', 0),
   behind: '',
-}
+})
 
 describe('ResultRow snapshots', () => {
   describe('basic states', () => {
     it('should match snapshot - leader (no behind)', () => {
-      const { container } = render(<ResultRow result={baseResult} />)
+      const { container } = render(<ResultRow row={baseResult} />)
       expect(container).toMatchSnapshot()
     })
 
     it('should match snapshot - with behind time', () => {
-      const result: Result = {
+      const result: ResultRowView = {
         ...baseResult,
-        rank: 2,
+        rank: '2.',
         bib: '15',
         name: 'SVOBODA Petr',
-        total: '97.45',
+        result: timeCell('97.45', 0),
         behind: '+2.13',
       }
-      const { container } = render(<ResultRow result={result} />)
+      const { container } = render(<ResultRow row={result} />)
       expect(container).toMatchSnapshot()
     })
 
     it('should match snapshot - highlighted', () => {
       const { container } = render(
-        <ResultRow result={baseResult} isHighlighted={true} />
+        <ResultRow row={baseResult} isHighlighted={true} />
       )
       expect(container).toMatchSnapshot()
     })
@@ -56,38 +42,38 @@ describe('ResultRow snapshots', () => {
 
   describe('penalty states', () => {
     it('should match snapshot - zero penalty', () => {
-      const result: Result = { ...baseResult, pen: 0 }
-      const { container } = render(<ResultRow result={result} />)
+      const result: ResultRowView = { ...baseResult, result: timeCell('95.32', 0) }
+      const { container } = render(<ResultRow row={result} />)
       expect(container).toMatchSnapshot()
     })
 
     it('should match snapshot - 2s touch penalty', () => {
-      const result: Result = { ...baseResult, pen: 2, total: '97.32' }
-      const { container } = render(<ResultRow result={result} />)
+      const result: ResultRowView = { ...baseResult, result: timeCell('97.32', 2) }
+      const { container } = render(<ResultRow row={result} />)
       expect(container).toMatchSnapshot()
     })
 
     it('should match snapshot - 4s double touch penalty', () => {
-      const result: Result = { ...baseResult, pen: 4, total: '99.32' }
-      const { container } = render(<ResultRow result={result} />)
+      const result: ResultRowView = { ...baseResult, result: timeCell('99.32', 4) }
+      const { container } = render(<ResultRow row={result} />)
       expect(container).toMatchSnapshot()
     })
 
     it('should match snapshot - 50s miss penalty', () => {
-      const result: Result = { ...baseResult, pen: 50, total: '145.32' }
-      const { container } = render(<ResultRow result={result} />)
+      const result: ResultRowView = { ...baseResult, result: timeCell('145.32', 50) }
+      const { container } = render(<ResultRow row={result} />)
       expect(container).toMatchSnapshot()
     })
 
     it('should match snapshot - 52s combined penalty', () => {
-      const result: Result = { ...baseResult, pen: 52, total: '147.32' }
-      const { container } = render(<ResultRow result={result} />)
+      const result: ResultRowView = { ...baseResult, result: timeCell('147.32', 52) }
+      const { container } = render(<ResultRow row={result} />)
       expect(container).toMatchSnapshot()
     })
 
     it('should match snapshot - 100s multiple miss penalty', () => {
-      const result: Result = { ...baseResult, pen: 100, total: '195.32' }
-      const { container } = render(<ResultRow result={result} />)
+      const result: ResultRowView = { ...baseResult, result: timeCell('195.32', 100) }
+      const { container } = render(<ResultRow row={result} />)
       expect(container).toMatchSnapshot()
     })
   })
@@ -95,22 +81,22 @@ describe('ResultRow snapshots', () => {
   describe('column visibility', () => {
     it('should match snapshot - penalty hidden (ledwall mode)', () => {
       const { container } = render(
-        <ResultRow result={baseResult} showPenalty={false} />
+        <ResultRow row={baseResult} showPenalty={false} />
       )
       expect(container).toMatchSnapshot()
     })
 
     it('should match snapshot - behind hidden', () => {
-      const result: Result = { ...baseResult, behind: '+2.13' }
+      const result: ResultRowView = { ...baseResult, behind: '+2.13' }
       const { container } = render(
-        <ResultRow result={result} showBehind={false} />
+        <ResultRow row={result} showBehind={false} />
       )
       expect(container).toMatchSnapshot()
     })
 
     it('should match snapshot - both columns hidden (compact ledwall)', () => {
       const { container } = render(
-        <ResultRow result={baseResult} showPenalty={false} showBehind={false} />
+        <ResultRow row={baseResult} showPenalty={false} showBehind={false} />
       )
       expect(container).toMatchSnapshot()
     })
@@ -118,20 +104,21 @@ describe('ResultRow snapshots', () => {
 
   describe('name formatting', () => {
     it('should match snapshot - long name', () => {
-      const result: Result = {
+      // Name as the producer shortens it
+      const result: ResultRowView = {
         ...baseResult,
-        name: 'ALEXANDROPOULOS-SMITHSON Christina Maria',
+        name: 'ALEXANDROPOULOS-SMITHSON',
       }
-      const { container } = render(<ResultRow result={result} />)
+      const { container } = render(<ResultRow row={result} />)
       expect(container).toMatchSnapshot()
     })
 
     it('should match snapshot - short name', () => {
-      const result: Result = {
+      const result: ResultRowView = {
         ...baseResult,
         name: 'LI Wei',
       }
-      const { container } = render(<ResultRow result={result} />)
+      const { container } = render(<ResultRow row={result} />)
       expect(container).toMatchSnapshot()
     })
   })
@@ -139,27 +126,26 @@ describe('ResultRow snapshots', () => {
   describe('ledwall mode', () => {
     it('should match snapshot - ledwall layout', () => {
       const { container } = render(
-        <ResultRow result={baseResult} layoutMode="ledwall" showBehind={false} />
+        <ResultRow row={baseResult} layoutMode="ledwall" showBehind={false} />
       )
       expect(container).toMatchSnapshot()
     })
 
     it('should match snapshot - ledwall with long time (>100s)', () => {
-      const result: Result = {
+      const result: ResultRowView = {
         ...baseResult,
-        pen: 206,
-        total: '353.91',
+        result: timeCell('353.91', 206),
         behind: '+272.19',
       }
       const { container } = render(
-        <ResultRow result={result} layoutMode="ledwall" showBehind={false} />
+        <ResultRow row={result} layoutMode="ledwall" showBehind={false} />
       )
       expect(container).toMatchSnapshot()
     })
 
     it('should match snapshot - ledwall highlighted', () => {
       const { container } = render(
-        <ResultRow result={baseResult} layoutMode="ledwall" showBehind={false} isHighlighted={true} />
+        <ResultRow row={baseResult} layoutMode="ledwall" showBehind={false} isHighlighted={true} />
       )
       expect(container).toMatchSnapshot()
     })

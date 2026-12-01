@@ -7,13 +7,13 @@
  * for different numbers of results.
  */
 
-import { describe, bench, beforeEach, afterEach, vi } from 'vitest'
+import { describe, bench, afterEach, vi } from 'vitest'
 import { render, cleanup } from '@testing-library/react'
 import React from 'react'
-import type { Result } from '@/types'
+import type { ResultRowView } from '@/view/boardView'
+import { resultRow, timeCell } from '@/test/views'
 
 // Mock hooks to isolate component rendering performance
-const mockUseHighlight = { highlightBib: null as string | null, isActive: false, timeRemaining: 0 }
 const mockUseLayout = {
   layoutMode: 'vertical' as 'vertical' | 'ledwall',
   visibleRows: 10,
@@ -31,10 +31,6 @@ const mockUseAutoScroll = {
 }
 
 // Mock the hooks before importing
-vi.mock('@/hooks/useHighlight', () => ({
-  useHighlight: () => mockUseHighlight
-}))
-
 vi.mock('@/hooks/useLayout', () => ({
   useLayout: () => mockUseLayout
 }))
@@ -47,34 +43,28 @@ vi.mock('@/hooks/useAutoScroll', () => ({
 import { ResultsList } from '@/components/ResultsList/ResultsList'
 
 /**
- * Generate mock results data
+ * Generate result rows
  */
-function generateResults(count: number): Result[] {
-  const results: Result[] = []
+function generateResults(count: number, highlightBib: string | null = null): ResultRowView[] {
+  const results: ResultRowView[] = []
   for (let i = 0; i < count; i++) {
-    results.push({
-      rank: i + 1,
-      bib: String(100 + i),
+    const bib = String(100 + i)
+    results.push(resultRow({
+      rank: `${i + 1}.`,
+      bib,
       name: `TESTOVIC Test${i}`,
-      familyName: 'TESTOVIC',
-      givenName: `Test${i}`,
-      club: `Club ${i % 10}`,
-      nat: 'CZE',
-      total: `${90 + i}:${(i % 60).toString().padStart(2, '0')}.${(i % 100).toString().padStart(2, '0')}`,
-      pen: i % 5 === 0 ? 2 : 0,
+      result: timeCell(
+        `${90 + i}:${(i % 60).toString().padStart(2, '0')}.${(i % 100).toString().padStart(2, '0')}`,
+        i % 5 === 0 ? 2 : 0
+      ),
       behind: i === 0 ? '' : `+${i}.${(i % 100).toString().padStart(2, '0')}`,
-    })
+      highlighted: bib === highlightBib,
+    }))
   }
   return results
 }
 
 describe('ResultsList Performance Benchmarks', () => {
-  beforeEach(() => {
-    // Reset mocks before each test
-    mockUseHighlight.highlightBib = null
-    mockUseHighlight.isActive = false
-  })
-
   afterEach(() => {
     cleanup()
   })
@@ -82,31 +72,31 @@ describe('ResultsList Performance Benchmarks', () => {
   describe('Initial Render Performance', () => {
     bench('render with 10 results', () => {
       const results = generateResults(10)
-      const { unmount } = render(React.createElement(ResultsList, { results, visible: true }))
+      const { unmount } = render(React.createElement(ResultsList, { rows: results, visible: true }))
       unmount()
     })
 
     bench('render with 50 results', () => {
       const results = generateResults(50)
-      const { unmount } = render(React.createElement(ResultsList, { results, visible: true }))
+      const { unmount } = render(React.createElement(ResultsList, { rows: results, visible: true }))
       unmount()
     })
 
     bench('render with 100 results', () => {
       const results = generateResults(100)
-      const { unmount } = render(React.createElement(ResultsList, { results, visible: true }))
+      const { unmount } = render(React.createElement(ResultsList, { rows: results, visible: true }))
       unmount()
     })
 
     bench('render with 200 results', () => {
       const results = generateResults(200)
-      const { unmount } = render(React.createElement(ResultsList, { results, visible: true }))
+      const { unmount } = render(React.createElement(ResultsList, { rows: results, visible: true }))
       unmount()
     })
 
     bench('render with 500 results', () => {
       const results = generateResults(500)
-      const { unmount } = render(React.createElement(ResultsList, { results, visible: true }))
+      const { unmount } = render(React.createElement(ResultsList, { rows: results, visible: true }))
       unmount()
     })
   })
@@ -117,21 +107,21 @@ describe('ResultsList Performance Benchmarks', () => {
       const results51 = generateResults(51)
 
       const { rerender, unmount } = render(
-        React.createElement(ResultsList, { results: results50, visible: true })
+        React.createElement(ResultsList, { rows: results50, visible: true })
       )
-      rerender(React.createElement(ResultsList, { results: results51, visible: true }))
+      rerender(React.createElement(ResultsList, { rows: results51, visible: true }))
       unmount()
     })
 
     bench('update 1 result in 100 results list', () => {
       const results = generateResults(100)
       const updatedResults = [...results]
-      updatedResults[50] = { ...updatedResults[50], total: '100:00.00' }
+      updatedResults[50] = { ...updatedResults[50], result: timeCell('100:00.00') }
 
       const { rerender, unmount } = render(
-        React.createElement(ResultsList, { results, visible: true })
+        React.createElement(ResultsList, { rows: results, visible: true })
       )
-      rerender(React.createElement(ResultsList, { results: updatedResults, visible: true }))
+      rerender(React.createElement(ResultsList, { rows: updatedResults, visible: true }))
       unmount()
     })
 
@@ -140,9 +130,9 @@ describe('ResultsList Performance Benchmarks', () => {
       const reversed = [...results].reverse()
 
       const { rerender, unmount } = render(
-        React.createElement(ResultsList, { results, visible: true })
+        React.createElement(ResultsList, { rows: results, visible: true })
       )
-      rerender(React.createElement(ResultsList, { results: reversed, visible: true }))
+      rerender(React.createElement(ResultsList, { rows: reversed, visible: true }))
       unmount()
     })
   })
@@ -150,39 +140,23 @@ describe('ResultsList Performance Benchmarks', () => {
   describe('Highlight Performance', () => {
     bench('activate highlight in 100 results', () => {
       const results = generateResults(100)
+      const highlighted = generateResults(100, '150')
 
       const { rerender, unmount } = render(
-        React.createElement(ResultsList, { results, visible: true })
+        React.createElement(ResultsList, { rows: results, visible: true })
       )
-
-      // Activate highlight for middle result
-      mockUseHighlight.highlightBib = '150'
-      mockUseHighlight.isActive = true
-
-      rerender(React.createElement(ResultsList, { results, visible: true }))
-
-      // Reset
-      mockUseHighlight.highlightBib = null
-      mockUseHighlight.isActive = false
-
+      rerender(React.createElement(ResultsList, { rows: highlighted, visible: true }))
       unmount()
     })
 
     bench('deactivate highlight in 100 results', () => {
+      const highlighted = generateResults(100, '150')
       const results = generateResults(100)
 
-      mockUseHighlight.highlightBib = '150'
-      mockUseHighlight.isActive = true
-
       const { rerender, unmount } = render(
-        React.createElement(ResultsList, { results, visible: true })
+        React.createElement(ResultsList, { rows: highlighted, visible: true })
       )
-
-      // Deactivate highlight
-      mockUseHighlight.highlightBib = null
-      mockUseHighlight.isActive = false
-
-      rerender(React.createElement(ResultsList, { results, visible: true }))
+      rerender(React.createElement(ResultsList, { rows: results, visible: true }))
       unmount()
     })
   })
@@ -192,10 +166,10 @@ describe('ResultsList Performance Benchmarks', () => {
       const results = generateResults(100)
 
       const { rerender, unmount } = render(
-        React.createElement(ResultsList, { results, visible: true })
+        React.createElement(ResultsList, { rows: results, visible: true })
       )
-      rerender(React.createElement(ResultsList, { results, visible: false }))
-      rerender(React.createElement(ResultsList, { results, visible: true }))
+      rerender(React.createElement(ResultsList, { rows: results, visible: false }))
+      rerender(React.createElement(ResultsList, { rows: results, visible: true }))
       unmount()
     })
   })
@@ -205,13 +179,13 @@ describe('ResultsList Performance Benchmarks', () => {
       const results = generateResults(100)
 
       const { rerender, unmount } = render(
-        React.createElement(ResultsList, { results, visible: true })
+        React.createElement(ResultsList, { rows: results, visible: true })
       )
 
       // Simulate layout mode change
       mockUseLayout.layoutMode = 'ledwall'
 
-      rerender(React.createElement(ResultsList, { results, visible: true }))
+      rerender(React.createElement(ResultsList, { rows: results, visible: true }))
 
       // Reset
       mockUseLayout.layoutMode = 'vertical'
@@ -223,7 +197,7 @@ describe('ResultsList Performance Benchmarks', () => {
   describe('Empty State Performance', () => {
     bench('render empty list', () => {
       const { unmount } = render(
-        React.createElement(ResultsList, { results: [], visible: true })
+        React.createElement(ResultsList, { rows: [], visible: true })
       )
       unmount()
     })
@@ -232,9 +206,9 @@ describe('ResultsList Performance Benchmarks', () => {
       const results = generateResults(50)
 
       const { rerender, unmount } = render(
-        React.createElement(ResultsList, { results: [], visible: true })
+        React.createElement(ResultsList, { rows: [], visible: true })
       )
-      rerender(React.createElement(ResultsList, { results, visible: true }))
+      rerender(React.createElement(ResultsList, { rows: results, visible: true }))
       unmount()
     })
 
@@ -242,9 +216,9 @@ describe('ResultsList Performance Benchmarks', () => {
       const results = generateResults(50)
 
       const { rerender, unmount } = render(
-        React.createElement(ResultsList, { results, visible: true })
+        React.createElement(ResultsList, { rows: results, visible: true })
       )
-      rerender(React.createElement(ResultsList, { results: [], visible: true }))
+      rerender(React.createElement(ResultsList, { rows: [], visible: true }))
       unmount()
     })
   })
