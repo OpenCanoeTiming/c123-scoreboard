@@ -26,9 +26,9 @@ async function timingErrorsIn(filePath: string, call: string): Promise<number> {
 const timingErrors = (folder: string, call: string) => timingErrorsIn(`src/${folder}/probe.ts`, call)
 
 describe('lint rule: no direct timer calls outside src/clock', () => {
-  // every folder of src/ except clock, so a new folder is covered without touching the rule
+  // every folder of src/ except clock and the __tests__ folders (tests keep their exemption), so a new folder is covered without touching the rule
   const folders = readdirSync('src', { withFileTypes: true })
-    .filter((d) => d.isDirectory() && d.name !== 'clock')
+    .filter((d) => d.isDirectory() && d.name !== 'clock' && d.name !== '__tests__')
     .map((d) => d.name)
 
   it('covers the folders that exist today', () => {
