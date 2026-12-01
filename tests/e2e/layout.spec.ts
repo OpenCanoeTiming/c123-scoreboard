@@ -1,5 +1,5 @@
 import { test, expect, Page } from '@playwright/test'
-import { openSettledReplay } from './helpers/replay'
+import { openFixture } from './helpers/fixture'
 
 /**
  * Automated layout tests for different viewport sizes.
@@ -70,8 +70,8 @@ for (const config of layoutConfigs) {
   test.describe(`Layout: ${config.name}`, () => {
     test('displays layout with correct components', async ({ page }) => {
       await page.setViewportSize({ width: config.width, height: config.height })
-      // Need more messages for competitor to have dtStart (starts around message 190)
-      await page.goto(`/?source=replay&type=${config.type}&speed=100&pauseAfter=250&disableScroll=true`)
+      // Hydration step: the athlete is on course
+      await openFixture(page, `type=${config.type}&disableScroll=true`)
       await waitForDataLoad(page)
 
       // Main components should be visible
@@ -91,7 +91,7 @@ for (const config of layoutConfigs) {
 
     test('results grid has correct number of columns', async ({ page }) => {
       await page.setViewportSize({ width: config.width, height: config.height })
-      await page.goto(`/?source=replay&type=${config.type}&speed=100&pauseAfter=500&disableScroll=true`)
+      await openFixture(page, `type=${config.type}&disableScroll=true`, { steps: 'end', settle: true })
       await waitForDataLoad(page)
 
       const gridStyle = await page.evaluate(() => {
@@ -110,8 +110,8 @@ for (const config of layoutConfigs) {
 
     test('screenshot for reference', async ({ page }) => {
       await page.setViewportSize({ width: config.width, height: config.height })
-      // Need more messages for competitor to have dtStart (starts around message 190)
-      await openSettledReplay(page, `type=${config.type}&speed=100&pauseAfter=250&disableScroll=true`)
+      // Hydration step: the athlete is on course
+      await openFixture(page, `type=${config.type}&disableScroll=true`)
 
       await expect(page).toHaveScreenshot(config.screenshotName, {
         fullPage: true,
@@ -124,7 +124,7 @@ for (const config of layoutConfigs) {
 test.describe('Layout: Ledwall specific', () => {
   test('all content fits in viewport (768×384)', async ({ page }) => {
     await page.setViewportSize({ width: 768, height: 384 })
-    await page.goto('/?source=replay&type=ledwall&speed=100&pauseAfter=500&disableScroll=true')
+    await openFixture(page, 'type=ledwall&disableScroll=true', { steps: 'end', settle: true })
     await waitForDataLoad(page)
 
     const hasScroll = await page.evaluate(() => {
@@ -134,9 +134,25 @@ test.describe('Layout: Ledwall specific', () => {
     expect(hasScroll).toBe(false)
   })
 
+  test('a two-run race fits the viewport too (768×384)', async ({ page }) => {
+    await page.setViewportSize({ width: 768, height: 384 })
+    await openFixture(page, 'type=ledwall&disableScroll=true', { fixture: 'slalom-k1m-best-of-two', steps: 'end', settle: true })
+
+    const m = await page.evaluate(() => ({
+      rows: document.querySelectorAll('[data-testid="results-list"] [data-bib]').length,
+      scrollH: document.documentElement.scrollHeight,
+      clientH: document.documentElement.clientHeight,
+      scrollW: document.documentElement.scrollWidth,
+      clientW: document.documentElement.clientWidth,
+    }))
+    expect(m.rows).toBeGreaterThan(1)
+    expect(m.scrollH).toBeLessThanOrEqual(m.clientH)
+    expect(m.scrollW).toBeLessThanOrEqual(m.clientW)
+  })
+
   test('wide ledwall has more rows than standard', async ({ page }) => {
     await page.setViewportSize({ width: 1920, height: 480 })
-    await page.goto('/?source=replay&type=ledwall&speed=100&pauseAfter=500&disableScroll=true')
+    await openFixture(page, 'type=ledwall&disableScroll=true', { steps: 'end', settle: true })
     await waitForDataLoad(page)
 
     const wideRowCount = await page.evaluate(() => {
@@ -160,7 +176,7 @@ test.describe('Layout: Dynamic resize', () => {
   test('switches from vertical to ledwall on resize', async ({ page }) => {
     // Start with vertical
     await page.setViewportSize({ width: 1080, height: 1920 })
-    await page.goto('/?source=replay&speed=100&pauseAfter=500&disableScroll=true')
+    await openFixture(page, 'disableScroll=true', { steps: 'end', settle: true })
     await waitForDataLoad(page)
 
     // Verify vertical layout (footer visible)
@@ -195,7 +211,7 @@ test.describe('Layout: Dynamic resize', () => {
   test('switches from ledwall to vertical on resize', async ({ page }) => {
     // Start with ledwall
     await page.setViewportSize({ width: 768, height: 384 })
-    await page.goto('/?source=replay&type=ledwall&speed=100&pauseAfter=500&disableScroll=true')
+    await openFixture(page, 'type=ledwall&disableScroll=true', { steps: 'end', settle: true })
     await waitForDataLoad(page)
 
     // Verify ledwall layout (footer hidden)
@@ -203,7 +219,7 @@ test.describe('Layout: Dynamic resize', () => {
 
     // Resize to vertical dimensions
     await page.setViewportSize({ width: 1080, height: 1920 })
-    await page.goto('/?source=replay&type=vertical&speed=100&pauseAfter=500&disableScroll=true')
+    await openFixture(page, 'type=vertical&disableScroll=true', { steps: 'end', settle: true })
     await waitForDataLoad(page)
 
     // Footer should now be visible in vertical
@@ -212,7 +228,7 @@ test.describe('Layout: Dynamic resize', () => {
 
   test('handles rapid resize changes', async ({ page }) => {
     await page.setViewportSize({ width: 1080, height: 1920 })
-    await page.goto('/?source=replay&speed=100&pauseAfter=500&disableScroll=true')
+    await openFixture(page, 'disableScroll=true', { steps: 'end', settle: true })
     await waitForDataLoad(page)
 
     // Rapid resize sequence
@@ -239,7 +255,7 @@ test.describe('Layout: Dynamic resize', () => {
 test.describe('Layout: displayRows scaling (Phase 11)', () => {
   test('applies CSS transform when displayRows is set', async ({ page }) => {
     await page.setViewportSize({ width: 1920, height: 1080 })
-    await page.goto('/?source=replay&type=ledwall&displayRows=5&speed=100&pauseAfter=500&disableScroll=true')
+    await openFixture(page, 'type=ledwall&displayRows=5&disableScroll=true', { steps: 'end', settle: true })
     await waitForDataLoad(page)
 
     // Check that transform is applied
@@ -258,9 +274,9 @@ test.describe('Layout: displayRows scaling (Phase 11)', () => {
     const viewportWidth = 1920
     const viewportHeight = 1080
     await page.setViewportSize({ width: viewportWidth, height: viewportHeight })
-    // Need more messages for competitor to have dtStart (starts around message 190)
-    // Settled state: layout height includes the on-course row, which appears asynchronously
-    await openSettledReplay(page, 'type=ledwall&displayRows=5&speed=100&pauseAfter=250&disableScroll=true')
+    // Hydration step: the athlete is on course
+    // Hydration step: layout height includes the on-course row
+    await openFixture(page, 'type=ledwall&displayRows=5&disableScroll=true')
 
     // Check that layout fills viewport height
     const layoutRect = await page.evaluate(() => {
@@ -278,7 +294,7 @@ test.describe('Layout: displayRows scaling (Phase 11)', () => {
 
   test('displayRows=3 applies scale transform', async ({ page }) => {
     await page.setViewportSize({ width: 768, height: 384 })
-    await page.goto('/?source=replay&type=ledwall&displayRows=3&speed=100&pauseAfter=500&disableScroll=true')
+    await openFixture(page, 'type=ledwall&displayRows=3&disableScroll=true', { steps: 'end', settle: true })
     await waitForDataLoad(page)
 
     // Get scale factor from transform matrix
@@ -301,7 +317,7 @@ test.describe('Layout: displayRows scaling (Phase 11)', () => {
 
   test('no scaling when displayRows is not set', async ({ page }) => {
     await page.setViewportSize({ width: 768, height: 384 })
-    await page.goto('/?source=replay&type=ledwall&speed=100&pauseAfter=500&disableScroll=true')
+    await openFixture(page, 'type=ledwall&disableScroll=true', { steps: 'end', settle: true })
     await waitForDataLoad(page)
 
     // Check that no transform is applied
@@ -317,8 +333,8 @@ test.describe('Layout: displayRows scaling (Phase 11)', () => {
 
   test('screenshot with displayRows=5 on 1920x1080', async ({ page }) => {
     await page.setViewportSize({ width: 1920, height: 1080 })
-    // Need more messages for competitor to have dtStart (starts around message 190)
-    await openSettledReplay(page, 'type=ledwall&displayRows=5&speed=100&pauseAfter=250&disableScroll=true')
+    // Hydration step: the athlete is on course
+    await openFixture(page, 'type=ledwall&displayRows=5&disableScroll=true')
 
     await expect(page).toHaveScreenshot('layout-ledwall-displayRows5-1920x1080.png', {
       fullPage: true,
@@ -328,7 +344,7 @@ test.describe('Layout: displayRows scaling (Phase 11)', () => {
   // Edge case tests for displayRows validation (min: 3, max: 20)
   test('displayRows below minimum (2) is clamped to 3', async ({ page }) => {
     await page.setViewportSize({ width: 1920, height: 1080 })
-    await page.goto('/?source=replay&type=ledwall&displayRows=2&speed=100&pauseAfter=500&disableScroll=true')
+    await openFixture(page, 'type=ledwall&displayRows=2&disableScroll=true', { steps: 'end', settle: true })
     await waitForDataLoad(page)
 
     // Should still render properly with clamped value
@@ -344,7 +360,7 @@ test.describe('Layout: displayRows scaling (Phase 11)', () => {
 
   test('displayRows at minimum (3) applies transform', async ({ page }) => {
     await page.setViewportSize({ width: 1920, height: 1080 })
-    await page.goto('/?source=replay&type=ledwall&displayRows=3&speed=100&pauseAfter=500&disableScroll=true')
+    await openFixture(page, 'type=ledwall&displayRows=3&disableScroll=true', { steps: 'end', settle: true })
     await waitForDataLoad(page)
 
     const scaleInfo = await page.evaluate(() => {
@@ -364,7 +380,7 @@ test.describe('Layout: displayRows scaling (Phase 11)', () => {
 
   test('displayRows at maximum (20) applies transform', async ({ page }) => {
     await page.setViewportSize({ width: 1920, height: 1080 })
-    await page.goto('/?source=replay&type=ledwall&displayRows=20&speed=100&pauseAfter=500&disableScroll=true')
+    await openFixture(page, 'type=ledwall&displayRows=20&disableScroll=true', { steps: 'end', settle: true })
     await waitForDataLoad(page)
 
     const scaleInfo = await page.evaluate(() => {
@@ -384,7 +400,7 @@ test.describe('Layout: displayRows scaling (Phase 11)', () => {
 
   test('displayRows above maximum (25) is clamped to 20', async ({ page }) => {
     await page.setViewportSize({ width: 1920, height: 1080 })
-    await page.goto('/?source=replay&type=ledwall&displayRows=25&speed=100&pauseAfter=500&disableScroll=true')
+    await openFixture(page, 'type=ledwall&displayRows=25&disableScroll=true', { steps: 'end', settle: true })
     await waitForDataLoad(page)
 
     // Should still render properly with clamped value

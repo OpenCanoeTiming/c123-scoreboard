@@ -1,6 +1,4 @@
-import { useMemo, useState, useEffect, type ReactNode } from 'react'
-import { ScoreboardProvider } from '@/context'
-import { ReplayProvider } from '@/providers/ReplayProvider'
+import { useMemo, useState, useEffect } from 'react'
 import { useLayout } from '@/hooks/useLayout'
 import { useAssets } from '@/hooks/useAssets'
 import { discoverC123Server, normalizeServerUrl } from '@/providers/utils/discovery-client'
@@ -12,8 +10,7 @@ import { TimeDisplay } from '@/components/TimeDisplay'
 import { Footer } from '@/components/Footer'
 import { ConnectionStatus } from '@/components/ConnectionStatus'
 import { ErrorBoundary } from '@/components/ErrorBoundary'
-import { BoardViewContext, useBoardView } from '@/view/useBoardView'
-import { useLegacyBoardView } from '@/view/legacyAdapter'
+import { useBoardView } from '@/view/useBoardView'
 import { BoardProvider, LiveBoardProvider } from '@/view/BoardProvider'
 import { useFixtureStore } from '@/fixture/FixtureSource'
 import { productionClock } from '@/clock/productionClock'
@@ -28,11 +25,7 @@ import styles from './App.module.css'
  *
  * Supported parameters:
  * - server: string (C123 Server address, e.g., "192.168.1.50:27123"); without it the board discovers the server
- * - source: 'replay' (the legacy recording; only the feed of the CI e2e job until #167)
  * - source: 'fixture' with fixture: <id> (a synthetic fixture through the store; development/testing)
- * - speed: number (replay speed multiplier, default: 10)
- * - loop: 'true' | 'false' (replay loop, default: 'true')
- * - pauseAfter: number (pause playback after N messages, for testing)
  * - disableScroll: 'true' (disable auto-scroll, for screenshots)
  * - type: 'vertical' | 'ledwall' (layout mode, default: auto-detect)
  * - displayRows: number (fixed row count for ledwall scaling, min: 3, max: 20)
@@ -44,11 +37,8 @@ import styles from './App.module.css'
  */
 function getUrlParams(): {
   server: string | null
-  source: 'replay' | 'fixture' | null
+  source: 'fixture' | null
   fixture: string | null
-  speed: number
-  loop: boolean
-  pauseAfter: number | null
   disableScroll: boolean
   category: string | null
 } {
@@ -56,27 +46,12 @@ function getUrlParams(): {
 
   const server = params.get('server')
   const sourceParam = params.get('source')
-  const source: 'replay' | 'fixture' | null =
-    sourceParam === 'replay' || sourceParam === 'fixture' ? sourceParam : null
+  const source: 'fixture' | null = sourceParam === 'fixture' ? sourceParam : null
   const fixture = params.get('fixture')
-  const speedParam = params.get('speed')
-  const speed = speedParam ? parseFloat(speedParam) : 10.0
-  const loop = params.get('loop') !== 'false'
-  const pauseAfterParam = params.get('pauseAfter')
-  const pauseAfter = pauseAfterParam ? parseInt(pauseAfterParam, 10) : null
   const disableScroll = params.get('disableScroll') === 'true'
   const category = params.get('category')
 
-  return { server, source, fixture, speed, loop, pauseAfter, disableScroll, category }
-}
-
-/**
- * Provides the BoardView built from the legacy scoreboard context.
- * Temporary bridge until the new producer replaces it (#158, #168).
- */
-function LegacyBoardViewBridge({ children }: { children: ReactNode }) {
-  const view = useLegacyBoardView()
-  return <BoardViewContext.Provider value={view}>{children}</BoardViewContext.Provider>
+  return { server, source, fixture, disableScroll, category }
 }
 
 /**
@@ -211,7 +186,6 @@ function ErrorScreen({ message }: { message: string }) {
         <div className={styles.helpBox}>
           <div className={styles.helpTitle}>Možnosti:</div>
           <div className={styles.helpItem}>• ?server=192.168.1.50:27123 - C123 Server</div>
-          <div className={styles.helpItem}>• ?source=replay - Testovací data</div>
         </div>
       </main>
 
@@ -255,9 +229,6 @@ function AppRoot() {
   if (urlParams.source === 'fixture') {
     return <FixtureApp id={urlParams.fixture ?? ''} category={urlParams.category} />
   }
-  if (urlParams.source === 'replay') {
-    return <ReplayApp urlParams={urlParams} />
-  }
   return <LiveApp urlParams={urlParams} />
 }
 
@@ -290,28 +261,6 @@ function LiveApp({ urlParams }: { urlParams: ReturnType<typeof getUrlParams> }) 
     >
       <ScoreboardContent />
     </LiveBoardProvider>
-  )
-}
-
-/** `?source=replay`: the legacy recording through the legacy reducer, kept only as the CI e2e feed (#152). */
-function ReplayApp({ urlParams }: { urlParams: ReturnType<typeof getUrlParams> }) {
-  const [provider] = useState(
-    () =>
-      new ReplayProvider('recordings/rec-2025-12-28T09-34-10.jsonl', {
-        speed: urlParams.speed,
-        sources: ['ws', 'tcp'],
-        autoPlay: true,
-        loop: urlParams.loop,
-        pauseAfter: urlParams.pauseAfter,
-      })
-  )
-
-  return (
-    <ScoreboardProvider provider={provider} fixedCategory={urlParams.category ?? undefined}>
-      <LegacyBoardViewBridge>
-        <ScoreboardContent />
-      </LegacyBoardViewBridge>
-    </ScoreboardProvider>
   )
 }
 

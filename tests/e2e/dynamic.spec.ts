@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { openFixture } from './helpers/fixture'
 
 /**
  * Dynamic/interactive tests for scoreboard behavior.
@@ -10,9 +11,7 @@ import { test, expect } from '@playwright/test'
 
 test.describe('Data Loading', () => {
   test('shows connection status during initial load', async ({ page }) => {
-    // Go to page with slow speed to see connection status
-    // source=replay uses ReplayProvider with recorded data
-    await page.goto('/?source=replay&type=vertical&speed=1')
+    await openFixture(page, 'type=vertical')
 
     // Should show loading/connecting state initially
     await page.waitForLoadState('domcontentloaded')
@@ -34,11 +33,9 @@ test.describe('Data Loading', () => {
 
 test.describe('Highlight Behavior', () => {
   test.skip('highlight appears and fades after competitor finishes', async ({ page }) => {
-    // SKIPPED: This test requires specific recording data with highlight events
-    // which may not be present in all test recordings.
-    // Use replay without pauseAfter to let playback continue
-    // Speed up to reach a highlight event quickly
-    await page.goto('/?source=replay&type=vertical&speed=50')
+    // SKIPPED: the populated-board fixture carries one finish; a highlight is time-bound, so this
+    // needs a step count and the fake clock before it can assert anything.
+    await openFixture(page, 'type=vertical')
 
     await page.waitForLoadState('domcontentloaded')
     await page.waitForSelector('[data-testid="results-list"]', { timeout: 30000 })
@@ -69,8 +66,7 @@ test.describe('Highlight Behavior', () => {
 
 test.describe('Current Competitor', () => {
   test('shows current competitor data', async ({ page }) => {
-    // Need more messages for competitor to have dtStart (starts around message 190)
-    await page.goto('/?source=replay&type=vertical&speed=100&pauseAfter=250')
+    await openFixture(page, 'type=vertical')
 
     await page.waitForLoadState('domcontentloaded')
     await page.waitForSelector('[data-testid="oncourse"]', { timeout: 30000 })
@@ -86,8 +82,7 @@ test.describe('Current Competitor', () => {
   })
 
   test('running indicator pulses for active competitor', async ({ page }) => {
-    // Need more messages for competitor to have dtStart (starts around message 190)
-    await page.goto('/?source=replay&type=vertical&speed=100&pauseAfter=250')
+    await openFixture(page, 'type=vertical')
 
     await page.waitForLoadState('domcontentloaded')
     await page.waitForSelector('[data-testid="oncourse"]', { timeout: 30000 })
@@ -109,7 +104,7 @@ test.describe('Current Competitor', () => {
 
 test.describe('Layout Switching', () => {
   test('vertical layout shows footer', async ({ page }) => {
-    await page.goto('/?source=replay&type=vertical&speed=100&pauseAfter=50')
+    await openFixture(page, 'type=vertical')
     await page.waitForSelector('[data-testid="results-list"]', { timeout: 30000 })
     await page.waitForTimeout(1000)
 
@@ -118,7 +113,7 @@ test.describe('Layout Switching', () => {
   })
 
   test('ledwall layout hides footer', async ({ page }) => {
-    await page.goto('/?source=replay&type=ledwall&speed=100&pauseAfter=50')
+    await openFixture(page, 'type=ledwall')
     await page.waitForSelector('[data-testid="results-list"]', { timeout: 30000 })
     await page.waitForTimeout(1000)
 
@@ -129,7 +124,7 @@ test.describe('Layout Switching', () => {
 
 test.describe('Results List', () => {
   test('displays multiple result rows', async ({ page }) => {
-    await page.goto('/?source=replay&type=vertical&speed=100&pauseAfter=500&disableScroll=true')
+    await openFixture(page, 'type=vertical&disableScroll=true', { steps: 'end', settle: true })
     await page.waitForSelector('[data-testid="results-list"]', { timeout: 30000 })
     await page.waitForFunction(
       () => {
@@ -148,7 +143,7 @@ test.describe('Results List', () => {
   })
 
   test('shows rank, bib, name, time for each result', async ({ page }) => {
-    await page.goto('/?source=replay&type=vertical&speed=100&pauseAfter=500&disableScroll=true')
+    await openFixture(page, 'type=vertical&disableScroll=true', { steps: 'end', settle: true })
     await page.waitForSelector('[data-testid="results-list"]', { timeout: 30000 })
     await page.waitForFunction(
       () => {

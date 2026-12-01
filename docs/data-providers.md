@@ -156,68 +156,6 @@ await provider.connect()
 
 ---
 
-## ReplayProvider (Development)
-
-**File:** `src/providers/ReplayProvider.ts`
-
-Development provider that replays recorded JSONL sessions.
-
-### Connection
-
-```typescript
-// From URL
-const provider = new ReplayProvider('/recordings/session.jsonl', {
-  speed: 1.0,           // default: 1.0 (realtime)
-  sources: ['ws'],      // default: ['ws'] - filter by source
-  autoPlay: true,       // default: true
-  loop: false,          // default: false
-  pauseAfter: null      // default: null (don't pause)
-})
-
-await provider.connect()
-```
-
-### JSONL Format
-
-Each line is a JSON object:
-
-```json
-{"ts": 0, "src": "ws", "type": "top", "data": {...}}
-{"ts": 150, "src": "ws", "type": "comp", "data": {...}}
-{"ts": 1000, "src": "tcp", "type": "TimeOfDay", "data": "<xml>..."}
-```
-
-Fields:
-- `ts` - Timestamp in ms from recording start
-- `src` - Source: `ws`, `tcp`, `udp27333`, `udp10600`
-- `type` - Message type
-- `data` - Message payload
-
-### Playback Controls
-
-```typescript
-provider.play()       // Start/resume playback
-provider.pause()      // Pause playback
-provider.resume()     // Resume after pause
-provider.stop()       // Stop and reset to beginning
-provider.seek(5000)   // Seek to position (ms)
-provider.setSpeed(2)  // Change speed multiplier
-
-// Properties
-provider.position     // Current position in ms
-provider.duration     // Total duration in ms
-provider.state        // 'idle' | 'playing' | 'paused' | 'finished'
-provider.messageCount // Number of loaded messages
-```
-
-### Recording Location
-
-Development recordings are stored in:
-```
-../analysis/recordings/rec-YYYY-MM-DDTHH-MM-SS.jsonl
-```
-
----
 
 ## Auto-Discovery
 
@@ -304,10 +242,6 @@ After successful connection, the delay resets to initial value.
 The provider is selected based on URL parameters in `App.tsx`:
 
 ```typescript
-// ?source=replay&recording=path.jsonl
-if (source === 'replay') {
-  provider = new ReplayProvider(recording, { speed, loop, pauseAfter })
-}
 // ?source=cli&server=host:port
 else if (source === 'cli') {
   provider = new CLIProvider(serverUrl)
@@ -323,12 +257,8 @@ else {
 
 | Parameter | Description | Example |
 |-----------|-------------|---------|
-| `source` | Provider type | `c123`, `cli`, `replay` |
+| `source` | Provider type | `c123`, `cli` |
 | `server` | Server URL | `192.168.1.50:27123` |
-| `recording` | JSONL file path | `/recordings/session.jsonl` |
-| `speed` | Replay speed multiplier | `2` |
-| `loop` | Loop replay | `true` |
-| `pauseAfter` | Pause after N messages | `100` |
 
 ---
 
@@ -364,7 +294,6 @@ npm test -- --grep "providers"
 # Run specific provider tests
 npm test -- src/providers/__tests__/C123ServerProvider.test.ts
 npm test -- src/providers/__tests__/CLIProvider.test.ts
-npm test -- src/providers/__tests__/ReplayProvider.test.ts
 ```
 
 ### Mock Servers

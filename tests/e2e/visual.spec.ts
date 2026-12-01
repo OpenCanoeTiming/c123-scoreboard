@@ -1,25 +1,21 @@
 import { test, expect } from '@playwright/test'
-import { openSettledReplay } from './helpers/replay'
+import { openFixture } from './helpers/fixture'
 
 /**
  * Visual regression tests for scoreboard layouts.
  *
- * Uses ReplayProvider with high speed to quickly load data.
- * The pauseAfter=500 parameter pauses playback after 500 messages, and
- * openSettledReplay() drives a frozen page clock so transient UI states
- * (highlight, departing) have expired before the screenshot.
+ * Uses the populated-board fixture. openFixture() drives the page clock through
+ * the fixture's steps and past the transient UI states (highlight, departing),
+ * so they have expired before the screenshot.
  *
  * Compares screenshots against baseline images.
  */
 
 test.describe('Vertical Layout', () => {
   test.beforeEach(async ({ page }) => {
-    // Use replay with high speed to quickly load data
-    // source=replay uses ReplayProvider with recorded data
-    // type=vertical forces vertical layout
-    // pauseAfter=500 stops playback after 500 messages (enough for results)
+    // type=vertical forces vertical layout; all fixture steps are played (athlete finished)
     // disableScroll=true prevents auto-scroll for stable screenshots
-    await openSettledReplay(page, 'type=vertical&speed=100&pauseAfter=500&disableScroll=true')
+    await openFixture(page, 'type=vertical&disableScroll=true', { steps: 'end', settle: true })
   })
 
   test('full page screenshot matches reference', async ({ page }) => {
@@ -41,8 +37,8 @@ test.describe('Vertical Layout', () => {
   })
 
   test('oncourse renders correctly', async ({ page }) => {
-    // Need to reload with more messages for oncourse - first dtStart comes after ~190 messages
-    await openSettledReplay(page, 'type=vertical&speed=100&pauseAfter=250&disableScroll=true')
+    // Reload at the hydration step: the athlete is on course
+    await openFixture(page, 'type=vertical&disableScroll=true')
 
     const oncourse = page.getByTestId('oncourse')
     await expect(oncourse).toBeVisible()
@@ -64,11 +60,9 @@ test.describe('Vertical Layout', () => {
 
 test.describe('Ledwall Layout', () => {
   test.beforeEach(async ({ page }) => {
-    // Use replay with high speed, type=ledwall forces ledwall layout
-    // source=replay uses ReplayProvider with recorded data
-    // pauseAfter=500 stops playback after 500 messages for stable screenshots
+    // type=ledwall forces ledwall layout; all fixture steps are played (athlete finished)
     // disableScroll=true prevents auto-scroll for stable screenshots
-    await openSettledReplay(page, 'type=ledwall&speed=100&pauseAfter=500&disableScroll=true')
+    await openFixture(page, 'type=ledwall&disableScroll=true', { steps: 'end', settle: true })
   })
 
   test('full page screenshot matches reference', async ({ page }) => {
@@ -90,8 +84,8 @@ test.describe('Ledwall Layout', () => {
   })
 
   test('oncourse renders correctly', async ({ page }) => {
-    // Need to reload with more messages for oncourse - first dtStart comes after ~190 messages
-    await openSettledReplay(page, 'type=ledwall&speed=100&pauseAfter=250&disableScroll=true')
+    // Reload at the hydration step: the athlete is on course
+    await openFixture(page, 'type=ledwall&disableScroll=true')
 
     const oncourse = page.getByTestId('oncourse')
     await expect(oncourse).toBeVisible()

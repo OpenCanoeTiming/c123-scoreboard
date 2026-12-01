@@ -24,7 +24,7 @@ Real-time scoreboard for canoe slalom races. On-site display for race officials 
 
 ## Architecture
 
-Scoreboard uses an abstract `DataProvider` interface (`C123ServerProvider`, `CLIProvider`, `ReplayProvider`). Target (M3): it consumes the on-site contract (CONTRACTS §7) and nothing else; `providers/utils/` loses finish detection, gate parsing, merge and the run-2 merger (CLIENT-OBLIGATIONS "c123-scoreboard"). Legacy details: [docs/architecture.md](docs/architecture.md).
+Scoreboard uses an abstract `DataProvider` interface (`C123ServerProvider`, `CLIProvider`). Target (M3): it consumes the on-site contract (CONTRACTS §7) and nothing else; `providers/utils/` loses finish detection, gate parsing, merge and the run-2 merger (CLIENT-OBLIGATIONS "c123-scoreboard"). Legacy details: [docs/architecture.md](docs/architecture.md).
 
 ---
 
