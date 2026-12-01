@@ -2,9 +2,8 @@
  * The board's display choices, in one place (CLIENT-OBLIGATIONS "c123-scoreboard": the board owns its
  * display policy; c123-scoreboard#170 lists the choices and their defaults).
  *
- * The display lifetimes (#170, choice 8) take over the values of `src/context/constants.ts`, which the legacy
- * path keeps until #168. Each is read through the injected Clock and re-evaluated on a tick of
- * `TICK_PERIOD_MS`, so a lifetime ends no later than one period after its deadline (CLIENT-OBLIGATIONS L121).
+ * The display lifetimes (#170, choice 8) keep the values of the legacy display. Each is read through the injected
+ * Clock and re-evaluated on a tick of `TICK_PERIOD_MS`, so a lifetime ends no later than one period after its deadline (CLIENT-OBLIGATIONS L121).
  *
  * Stated here without a setting, because the board has only one way:
  * - Provisional result (#170, choice 1): no mark; the row carries the flag.
