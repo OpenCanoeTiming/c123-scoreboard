@@ -36,14 +36,10 @@ http://192.168.1.100:5173/?server=192.168.1.50:27123&type=ledwall&displayRows=5
 Explicitní adresa serveru. Pokud není zadáno, provede se auto-discovery na lokální síti.
 
 ```
-?server=192.168.1.50:27123    # C123 Server
-?server=192.168.1.50:8081     # CLI nástroj (fallback)
+?server=192.168.1.50:27123
 ```
 
-**Chování:**
-1. Pokud server odpovídá na `/api/discover` jako C123 Server → použije C123ServerProvider
-2. Pokud server odpovídá, ale není C123 → fallback na CLIProvider
-3. Pokud server neodpovídá → chyba
+**Chování:** Adresa je `host:port` serveru (`npm run dev:env` v c123-server vypíše porty). Bez parametru board provede auto-discovery (`/api/discover`) na lokální síti. Pokud server nenajde, zobrazí chybovou obrazovku.
 
 ---
 

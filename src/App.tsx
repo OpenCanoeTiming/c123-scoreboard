@@ -59,7 +59,6 @@ function getUrlParams(): {
  *
  * Layout-specific behavior for multiple competitors on course:
  * - Both layouts now show only the primary competitor (highest time = current, or departing if just finished)
- * - OnCourseDisplay is no longer shown (simplified display)
  */
 export function ScoreboardContent() {
   const view = useBoardView()

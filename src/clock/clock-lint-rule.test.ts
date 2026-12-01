@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { ESLint } from 'eslint'
+import { readdirSync } from 'node:fs'
 
 // TEST-ARCHITECTURE §5 / CLIENT-OBLIGATIONS L120: outside src/clock, time is read only through the
-// injected Clock. The lint rule enforces it in the folders that hold display-lifetime logic.
+// injected Clock. The lint rule enforces it over all of src/, src/clock being the only exemption.
 
 const eslint = new ESLint({ cwd: process.cwd() })
 const TIMING_RULES = new Set(['no-restricted-globals', 'no-restricted-properties'])
@@ -25,11 +26,25 @@ async function timingErrorsIn(filePath: string, call: string): Promise<number> {
 const timingErrors = (folder: string, call: string) => timingErrorsIn(`src/${folder}/probe.ts`, call)
 
 describe('lint rule: no direct timer calls outside src/clock', () => {
-  for (const folder of ['store', 'view', 'transport', 'fixture', 'hooks', 'components']) {
+  // every folder of src/ except clock and the __tests__ folders (tests keep their exemption), so a new folder is covered without touching the rule
+  const folders = readdirSync('src', { withFileTypes: true })
+    .filter((d) => d.isDirectory() && d.name !== 'clock' && d.name !== '__tests__')
+    .map((d) => d.name)
+
+  it('covers the folders that exist today', () => {
+    for (const folder of ['config', 'utils', 'store', 'view', 'transport', 'fixture', 'hooks', 'components'])
+      expect(folders).toContain(folder)
+  })
+
+  for (const folder of folders) {
     it(`fails on every direct timer call in src/${folder}`, { timeout: 60_000 }, async () => {
       for (const call of DIRECT_CALLS) expect(await timingErrors(folder, call), call).toBeGreaterThan(0)
     })
   }
+
+  it('fails on every direct timer call in src/main.tsx', { timeout: 60_000 }, async () => {
+    for (const call of DIRECT_CALLS) expect(await timingErrorsIn('src/main.tsx', call), call).toBeGreaterThan(0)
+  })
 
   it('fails on every direct timer call in src/App.tsx', { timeout: 60_000 }, async () => {
     for (const call of DIRECT_CALLS) expect(await timingErrorsIn('src/App.tsx', call), call).toBeGreaterThan(0)

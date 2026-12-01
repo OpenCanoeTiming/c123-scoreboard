@@ -1,6 +1,6 @@
 # C123 Scoreboard
 
-Real-time scoreboard for canoe slalom races. Connects to C123 Server for live timing data.
+Real-time scoreboard for canoe slalom races. Shows what [C123 Server](https://github.com/OpenCanoeTiming/c123-server) delivers on its on-site contract: rank, finish, gate penalties and runs come from the server; the board only presents them.
 
 | Vertical Display Layout | LED-wall Layout |
 |:---------------:|:--------------:|
@@ -10,7 +10,7 @@ Real-time scoreboard for canoe slalom races. Connects to C123 Server for live ti
 
 - **Zero configuration** - Auto-discovers [C123 Server](https://github.com/OpenCanoeTiming/c123-server) on the network
 - **Two layouts** - Vertical (portrait TV) and Ledwall (wide LED panels)
-- **BR1/BR2 display** - Shows both run times for dual-run races
+- **Two runs** - Shows both run times of a two-run class, as the server states them
 - **Remote configuration** - Manage displays from C123 Server admin
 - **Custom assets** - Logos and banners via admin or URL parameters
 - **Finish highlight** - Automatic scroll and highlight on competitor finish
@@ -22,7 +22,7 @@ npm install
 npm run dev
 ```
 
-Opens at http://localhost:5173. Add `?source=fixture&fixture=slalom-populated-board` for sample data.
+Opens at http://localhost:5173. Add `?source=fixture&fixture=slalom-populated-board` for a synthetic fixture (ids are the file names in `tests/fixtures/synthetic/`). `npm install` needs `NODE_AUTH_TOKEN` (a token with `read:packages`) for the contract package on GitHub Packages.
 
 ### Connect to C123 Server
 
@@ -35,6 +35,10 @@ Or let auto-discovery find the server:
 ```
 http://localhost:5173/
 ```
+
+### Develop against a local server
+
+In c123-server, `npm run dev:env -- --recording <id> --speed 10` starts a recording player and the on-site process on free ports (see its README); open the board with `?server=127.0.0.1:<serverPort>`. Details: [docs/development.md](docs/development.md).
 
 ## Deployment
 
@@ -142,14 +146,6 @@ C123 Server admin can push configuration to connected scoreboards:
 
 Changes apply immediately without page reload. See C123 Server documentation for details.
 
-## BR1/BR2 Display
-
-For dual-run (Best Run) races, the scoreboard:
-
-1. Detects BR2 race automatically
-2. Fetches BR1 results from REST API
-3. Displays both run times with the worse run muted
-
 ## Asset Management
 
 ### Default Assets
@@ -181,21 +177,26 @@ npm run build
 # Tests
 npm test
 
-# E2E tests
-npm run test:e2e
+# E2E tests on synthetic fixtures
+npm run test:e2e:ci
+
+# Real-race check against a c123-server replaying a recording (local, see CLAUDE.md)
+npm run check:race
 ```
 
 ## Architecture
 
 ```
 src/
-├── components/      # React components
-├── context/         # State management
-├── hooks/           # useLayout, useAutoScroll, useAssets
-├── providers/       # C123ServerProvider
-├── styles/          # CSS
-├── types/           # TypeScript definitions
-└── utils/           # Utilities
+├── clock/           # The Clock, the only place that calls real timers
+├── transport/       # REST hydration, /ws, liveness
+├── store/           # Domain state and its update functions
+├── view/            # BoardView, selector, display policy
+├── components/      # React components (render a BoardView)
+├── hooks/           # useLayout, useAutoScroll, useFitScale, useAssets
+├── config/          # Server discovery, /ws/client channel
+├── fixture/         # Synthetic fixtures and the test harness
+└── styles/, utils/
 
 public/
 └── assets/          # Default logos and banners
@@ -214,8 +215,8 @@ public/
 - Verify C123 Server is running and accessible
 
 **Wrong ranking or missing data**
-- C123 system sends data periodically, wait for next update
-- For BR2, REST API may have slight delay
+- Rank and runs are the server's; compare with `/api/classes/{classId}/standings`
+- Reproduce with a fixture to tell display from data
 
 **Assets not loading**
 - Check URL paths and CORS headers
@@ -224,9 +225,10 @@ public/
 ## Documentation
 
 - [docs/architecture.md](docs/architecture.md) - Architecture and data flow
-- [docs/timing.md](docs/timing.md) - Timing constants
+- [docs/timing.md](docs/timing.md) - Display lifetimes
 - [docs/troubleshooting.md](docs/troubleshooting.md) - Problem solving
-- [docs/SolvingBR1BR2.md](docs/SolvingBR1BR2.md) - BR1/BR2 merge details
+- [docs/development.md](docs/development.md) - Development recipe
+- [docs/testing.md](docs/testing.md) - Tests and guards
 - [docs/fullpageos.md](docs/fullpageos.md) - FullPageOS deployment on Raspberry Pi
 - [docs/ledwall-wrapper.md](docs/ledwall-wrapper.md) - LED wall wrapper usage
 

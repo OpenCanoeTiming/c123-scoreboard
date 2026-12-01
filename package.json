@@ -12,7 +12,6 @@
     "test:ui": "vitest --ui",
     "test:e2e": "playwright test",
     "test:e2e:ci": "playwright test tests/e2e/fixture.spec.ts tests/e2e/layout.spec.ts tests/e2e/dynamic.spec.ts tests/e2e/scroll.spec.ts tests/e2e/visual.spec.ts tests/e2e/ledwall-fit.spec.ts --ignore-snapshots",
-    "c123-proxy": "node scripts/c123-proxy.js",
     "check:race": "node scripts/race-check.mjs"
   },
   "dependencies": {

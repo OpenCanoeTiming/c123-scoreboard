@@ -34,7 +34,7 @@
   opacity: 0.7;
 }
 
-/* Single row layout - same as OnCourseDisplay */
+/* Single row layout */
 .row {
   display: grid;
   align-items: center;
