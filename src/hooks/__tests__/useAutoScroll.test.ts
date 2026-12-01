@@ -48,15 +48,14 @@ const mockUseLayout = useLayout as ReturnType<typeof vi.fn>
 // The hook takes its highlight and on-course inputs from the BoardView (`resultsScroll`), not from the
 // scoreboard context, so it also runs under a bare BoardProvider. The tests set them as the producer does:
 // the active highlight's bib, and whether someone on course has started and not finished.
-type OnCourseInput = { dtStart?: string | null; dtFinish?: string | null }
 let inputs = { highlightBib: null as string | null, someoneRacing: false }
 
 function mockHighlight(h: { highlightBib: string | null; isActive: boolean; [field: string]: unknown }) {
   inputs = { ...inputs, highlightBib: h.isActive ? h.highlightBib : null }
 }
 
-function mockOnCourse(s: { onCourse: OnCourseInput[]; [field: string]: unknown }) {
-  inputs = { ...inputs, someoneRacing: s.onCourse.some((c) => !!c.dtStart && !c.dtFinish) }
+function mockSomeoneRacing(someoneRacing: boolean) {
+  inputs = { ...inputs, someoneRacing }
 }
 
 function useHook(config: { enabled?: boolean } = {}) {
@@ -90,10 +89,7 @@ describe('useAutoScroll', () => {
       scrollToFinished: true,
     })
 
-    mockOnCourse({
-      currentCompetitor: null,
-      onCourse: [],
-    })
+    mockSomeoneRacing(false)
   })
 
   afterEach(() => {
@@ -245,10 +241,7 @@ describe('useAutoScroll', () => {
         disableScroll: false,
       })
 
-      mockOnCourse({
-        currentCompetitor: { bib: '42', name: 'Test Athlete', total: '123', pen: 0, gates: [] },
-        onCourse: [],
-      })
+      mockSomeoneRacing(false)
 
       const { result } = renderHook(() => useHook({ enabled: true }))
 
@@ -274,10 +267,7 @@ describe('useAutoScroll', () => {
         disableScroll: false,
       })
 
-      mockOnCourse({
-        currentCompetitor: null,
-        onCourse: [],
-      })
+      mockSomeoneRacing(false)
 
       // Without a container, it still stays in IDLE but shouldScroll would be true
       const { result } = renderHook(() => useHook({ enabled: true }))
@@ -299,10 +289,7 @@ describe('useAutoScroll', () => {
         disableScroll: false,
       })
 
-      mockOnCourse({
-        currentCompetitor: { bib: '42', name: 'Test Athlete', total: '123', pen: 0, gates: [] },
-        onCourse: [],
-      })
+      mockSomeoneRacing(false)
 
       // Even with active competitor, vertical layout should allow scrolling
       const { result } = renderHook(() => useHook({ enabled: true }))
