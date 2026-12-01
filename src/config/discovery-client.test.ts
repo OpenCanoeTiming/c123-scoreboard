@@ -5,7 +5,7 @@ import {
   saveClientId,
   clearClientId,
   CLIENT_ID_STORAGE_KEY,
-} from '../discovery-client'
+} from './discovery-client'
 
 // =============================================================================
 // Mock Setup
