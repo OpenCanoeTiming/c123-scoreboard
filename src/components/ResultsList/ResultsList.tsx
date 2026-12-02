@@ -80,7 +80,7 @@ export function ResultsList({ rows, visible = true, scroll = NO_SCROLL_INPUTS }:
   // Empty state
   if (rows.length === 0) {
     return (
-      <div className={containerClasses} data-testid="results-list">
+      <div className={containerClasses} style={containerStyle} data-testid="results-list">
         <div className={styles.empty}>Zatím žádné výsledky</div>
       </div>
     )
