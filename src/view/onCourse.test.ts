@@ -75,7 +75,7 @@ describe('display policy: the four lifetimes and the tick (#170, row 8)', () => 
 })
 
 describe('a finish (slalom-finish)', () => {
-  it('on course: time and penalty as delivered, gate penalties from gates, a not-judged gate never 0', () => {
+  it('on course: time is running time plus penalties (a 2 and a 50), penalty as delivered, gate penalties from gates, a not-judged gate never 0', () => {
     const b = board('slalom-finish')
     b.steps(3)
     expect(b.view().featured).toEqual({
@@ -87,7 +87,7 @@ describe('a finish (slalom-finish)', () => {
       ],
       penalty: '52',
       hasPenalty: true,
-      time: '55',
+      time: '107',
       racing: true,
       departing: false,
     })
@@ -173,7 +173,7 @@ describe('leaving the course without a finish (slalom-left-without-finish)', () 
   it('leaves the on-course row at once, with no label and no departing row', () => {
     const b = board('slalom-left-without-finish')
     b.steps(3)
-    expect(b.view().featured).toMatchObject({ bib: '3', time: '45' })
+    expect(b.view().featured).toMatchObject({ bib: '3', time: '47' })
     b.step() // left-without-finish, the set not yet updated
     expect(b.view().featured).toBeNull()
     b.step() // the set without the athlete
@@ -228,7 +228,7 @@ describe('a finish the on-course stream contradicts (slalom-finish-contradicted;
     const b = board('slalom-finish-contradicted')
     b.steps(5)
     const v = b.view()
-    expect(v.featured).toMatchObject({ bib: '3', time: '58', penalty: '2', racing: true, departing: false })
+    expect(v.featured).toMatchObject({ bib: '3', time: '60', penalty: '2', racing: true, departing: false })
     expect(v.resultsScroll).toEqual({ highlightBib: null, someoneRacing: true })
     expect(v.rows.some((r) => r.highlighted)).toBe(false)
     b.step()
@@ -276,7 +276,7 @@ describe('a re-run (slalom-re-run)', () => {
 })
 
 describe('a split hold (slalom-split-hold)', () => {
-  it('whole seconds, the split in decimals, whole seconds again: still running, never a finish', () => {
+  it('running time plus 2 s penalty: whole seconds, the split in decimals (45.23 + 2 = 47.23), whole seconds again: still running, never a finish', () => {
     const b = board('slalom-split-hold')
     b.steps(2) // on course, in the set
     const shown: unknown[] = []
@@ -286,9 +286,9 @@ describe('a split hold (slalom-split-hold)', () => {
       shown.push([f?.time, f?.racing, f?.departing, b.view().resultsScroll.highlightBib])
     }
     expect(shown).toEqual([
-      ['44', true, false, null],
-      ['45.23', true, false, null],
-      ['48', true, false, null],
+      ['46', true, false, null],
+      ['47.23', true, false, null],
+      ['50', true, false, null],
     ])
   })
 
@@ -302,7 +302,7 @@ describe('a split hold (slalom-split-hold)', () => {
     const b = board('slalom-split-hold')
     b.toEnd()
     b.advanceTo(b.h.clock.now() + FINISH_DISPLAY_DURATION + TICK_PERIOD_MS)
-    expect(b.view().featured).toMatchObject({ bib: '3', time: '48', departing: false })
+    expect(b.view().featured).toMatchObject({ bib: '3', time: '50', departing: false })
   })
 })
 
