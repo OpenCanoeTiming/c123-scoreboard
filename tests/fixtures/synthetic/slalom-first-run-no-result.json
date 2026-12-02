@@ -1,0 +1,421 @@
+{
+  "fixtureId": "slalom-first-run-no-result",
+  "source": {
+    "kind": "synthetic",
+    "reason": "Hand-authored from CONTRACTS §2.6 (the Standing lists no row before the first run has a result) and §7.1 (the on-course set lists an athlete from the start line on): one slalom Phase with one athlete, who starts the first run and finishes it 90 s later. Evidence for the scaled ledwall layout between 'nobody has a result yet' and 'the first result' (c123-scoreboard#197) only; it says nothing about how the domain layer derives these values."
+  },
+  "domainLayerVersion": {
+    "contract": "0.2.0"
+  },
+  "asOfSeq": 0,
+  "steps": [
+    {
+      "kind": "hydration",
+      "observedAt": "2026-09-15T10:00:00.000Z",
+      "asOfSeq": 9040,
+      "responses": {
+        "/api/events/current": {
+          "asOfSeq": 9040,
+          "event": {
+            "eventId": "ev1",
+            "name": "Autumn Slalom",
+            "details": {
+              "state": "not-yet"
+            }
+          },
+          "classes": [
+            {
+              "classId": "K1M",
+              "eventId": "ev1",
+              "code": "K1M",
+              "name": {
+                "state": "known",
+                "value": "K1 Men",
+                "observedAt": "2026-09-15T10:00:00.000Z",
+                "source": "xml",
+                "confidence": "authoritative",
+                "provisional": false
+              },
+              "discipline": "slalom",
+              "ageCategories": {
+                "state": "known",
+                "value": [],
+                "observedAt": "2026-09-15T10:00:00.000Z",
+                "source": "xml",
+                "confidence": "authoritative",
+                "provisional": false
+              }
+            }
+          ],
+          "courses": [
+            {
+              "courseId": "1",
+              "eventId": "ev1",
+              "layout": {
+                "state": "known",
+                "value": "DDUD",
+                "observedAt": "2026-09-15T10:00:00.000Z",
+                "source": "xml",
+                "confidence": "authoritative",
+                "provisional": false
+              },
+              "gates": {
+                "state": "not-yet"
+              },
+              "slots": {
+                "state": "not-yet"
+              },
+              "sectorEndsAfterGate": {
+                "state": "not-yet"
+              },
+              "splitsAfterGate": {
+                "state": "not-yet"
+              },
+              "captions": {
+                "state": "not-yet"
+              }
+            }
+          ],
+          "pendingPhaseIds": []
+        },
+        "/api/classes/K1M/phases": {
+          "asOfSeq": 9040,
+          "phases": [
+            {
+              "phaseId": "race-a",
+              "classId": "K1M",
+              "format": "BR1",
+              "kind": "race",
+              "scoringKind": "duration",
+              "pair": null,
+              "heats": false,
+              "stage": "run",
+              "date": "2026-09-15",
+              "courseId": {
+                "state": "known",
+                "value": "1",
+                "observedAt": "2026-09-15T10:00:00.000Z",
+                "source": "xml",
+                "confidence": "authoritative",
+                "provisional": false
+              },
+              "scheduledStart": {
+                "state": "not-yet"
+              },
+              "programmeOrder": {
+                "state": "known",
+                "value": 1,
+                "observedAt": "2026-09-15T10:00:00.000Z",
+                "source": "xml",
+                "confidence": "authoritative",
+                "provisional": false
+              },
+              "title": {
+                "state": "not-yet"
+              },
+              "status": {
+                "state": "known",
+                "value": "running",
+                "observedAt": "2026-09-15T10:00:00.000Z",
+                "source": "tcp",
+                "confidence": "authoritative",
+                "provisional": false
+              }
+            }
+          ]
+        },
+        "/api/classes/K1M/entries": {
+          "asOfSeq": 9040,
+          "entries": [
+            {
+              "entryId": "E1",
+              "classId": "K1M",
+              "displayName": {
+                "state": "known",
+                "value": "NOVAK Jan",
+                "observedAt": "2026-09-15T10:00:00.000Z",
+                "source": "xml",
+                "confidence": "authoritative",
+                "provisional": false
+              },
+              "members": {
+                "state": "known",
+                "value": [
+                  {
+                    "givenName": "Jan",
+                    "familyName": "Novak",
+                    "externalId": null,
+                    "birthYear": 2001
+                  }
+                ],
+                "observedAt": "2026-09-15T10:00:00.000Z",
+                "source": "xml",
+                "confidence": "authoritative",
+                "provisional": false
+              },
+              "club": {
+                "state": "known",
+                "value": "Club A",
+                "observedAt": "2026-09-15T10:00:00.000Z",
+                "source": "xml",
+                "confidence": "authoritative",
+                "provisional": false
+              },
+              "nation": {
+                "state": "known",
+                "value": "CZE",
+                "observedAt": "2026-09-15T10:00:00.000Z",
+                "source": "xml",
+                "confidence": "authoritative",
+                "provisional": false
+              },
+              "ageCategoryId": {
+                "state": "unavailable",
+                "reason": "not-applicable"
+              },
+              "eventBib": {
+                "state": "unavailable",
+                "reason": "not-applicable"
+              },
+              "isTeam": {
+                "state": "known",
+                "value": false,
+                "observedAt": "2026-09-15T10:00:00.000Z",
+                "source": "xml",
+                "confidence": "authoritative",
+                "provisional": false
+              }
+            }
+          ]
+        },
+        "/api/phases/race-a/attempts": {
+          "asOfSeq": 9040,
+          "attempts": [
+            {
+              "attemptId": "race-a:1",
+              "phaseId": "race-a",
+              "bib": "1",
+              "entry": {
+                "state": "known",
+                "value": {
+                  "entryId": "E1"
+                },
+                "observedAt": "2026-09-15T10:00:00.000Z",
+                "source": "tcp",
+                "confidence": "authoritative",
+                "provisional": false
+              },
+              "run": {
+                "state": "known",
+                "value": 1,
+                "observedAt": "2026-09-15T10:00:00.000Z",
+                "source": "tcp",
+                "confidence": "authoritative",
+                "provisional": false
+              },
+              "startOrder": {
+                "state": "known",
+                "value": 1,
+                "observedAt": "2026-09-15T10:00:00.000Z",
+                "source": "xml",
+                "confidence": "authoritative",
+                "provisional": false
+              },
+              "scheduledStart": {
+                "state": "not-yet"
+              },
+              "heat": {
+                "state": "unavailable",
+                "reason": "not-applicable"
+              },
+              "startLane": {
+                "state": "unavailable",
+                "reason": "not-applicable"
+              },
+              "status": {
+                "state": "known",
+                "value": "not-started",
+                "observedAt": "2026-09-15T10:00:00.000Z",
+                "source": "tcp",
+                "confidence": "authoritative",
+                "provisional": false
+              },
+              "outcome": {
+                "state": "known",
+                "value": {
+                  "kind": "pending"
+                },
+                "observedAt": "2026-09-15T10:00:00.000Z",
+                "source": "tcp",
+                "confidence": "authoritative",
+                "provisional": false
+              },
+              "gates": {
+                "state": "not-yet"
+              },
+              "splits": {
+                "state": "not-yet"
+              },
+              "faults": {
+                "state": "unavailable",
+                "reason": "not-applicable"
+              },
+              "courseOrder": {
+                "state": "not-yet"
+              },
+              "timeToBeat": {
+                "state": "not-yet"
+              },
+              "placement": {
+                "state": "not-yet"
+              },
+              "pairTotal": {
+                "state": "unavailable",
+                "reason": "not-applicable"
+              },
+              "countingRun": {
+                "state": "unavailable",
+                "reason": "not-applicable"
+              },
+              "underReview": {
+                "state": "known",
+                "value": false,
+                "observedAt": "2026-09-15T10:00:00.000Z",
+                "source": "tcp",
+                "confidence": "authoritative",
+                "provisional": false
+              },
+              "qualified": {
+                "state": "unavailable",
+                "reason": "not-applicable"
+              }
+            }
+          ]
+        },
+        "/api/classes/K1M/standings": {
+          "asOfSeq": 9040,
+          "standings": [
+            {
+              "standingKey": "phase:race-a/all",
+              "classId": "K1M",
+              "scope": {
+                "kind": "phase",
+                "phaseId": "race-a"
+              },
+              "ageCategoryId": null,
+              "asOf": "2026-09-15T09:50:00.000Z",
+              "entries": [],
+              "anomalies": []
+            }
+          ]
+        },
+        "/api/oncourse": {
+          "asOfSeq": 9040,
+          "attempts": [],
+          "featuredByUpstream": null,
+          "asOf": "2026-09-15T10:00:00.000Z"
+        }
+      }
+    },
+    {
+      "seq": 9041,
+      "observedAt": "2026-09-15T10:00:05.000Z",
+      "type": "attempt.updated",
+      "attemptId": "race-a:1",
+      "fields": {
+        "status": {
+          "state": "known",
+          "value": "on-course",
+          "observedAt": "2026-09-15T10:00:05.000Z",
+          "source": "tcp",
+          "confidence": "authoritative",
+          "provisional": false
+        },
+        "outcome": {
+          "state": "known",
+          "value": {
+            "kind": "running",
+            "elapsedSeconds": 0,
+            "penaltySeconds": 0
+          },
+          "observedAt": "2026-09-15T10:00:05.000Z",
+          "source": "tcp",
+          "confidence": "authoritative",
+          "provisional": true
+        }
+      }
+    },
+    {
+      "seq": 9042,
+      "observedAt": "2026-09-15T10:00:05.000Z",
+      "type": "oncourse.updated",
+      "attemptIds": [
+        "race-a:1"
+      ],
+      "featuredByUpstream": null,
+      "asOf": "2026-09-15T10:00:05.000Z"
+    },
+    {
+      "seq": 9043,
+      "observedAt": "2026-09-15T10:01:35.000Z",
+      "type": "attempt.updated",
+      "attemptId": "race-a:1",
+      "fields": {
+        "status": {
+          "state": "known",
+          "value": "finished",
+          "observedAt": "2026-09-15T10:01:35.000Z",
+          "source": "tcp",
+          "confidence": "authoritative",
+          "provisional": false
+        },
+        "outcome": {
+          "state": "known",
+          "value": {
+            "kind": "duration",
+            "runSeconds": 88,
+            "penaltySeconds": 2,
+            "totalSeconds": 90
+          },
+          "observedAt": "2026-09-15T10:01:35.000Z",
+          "source": "tcp",
+          "confidence": "authoritative",
+          "provisional": false
+        }
+      }
+    },
+    {
+      "seq": 9044,
+      "observedAt": "2026-09-15T10:01:35.500Z",
+      "type": "standing.updated",
+      "standing": {
+        "standingKey": "phase:race-a/all",
+        "classId": "K1M",
+        "scope": {
+          "kind": "phase",
+          "phaseId": "race-a"
+        },
+        "ageCategoryId": null,
+        "asOf": "2026-09-15T10:01:35.500Z",
+        "entries": [
+          {
+            "entryId": "E1",
+            "bib": "1",
+            "rank": 1,
+            "order": 1,
+            "result": {
+              "kind": "duration",
+              "runSeconds": 88,
+              "penaltySeconds": 2,
+              "totalSeconds": 90
+            },
+            "behindSeconds": 0,
+            "provisional": false,
+            "underReview": false
+          }
+        ],
+        "anomalies": []
+      }
+    }
+  ]
+}

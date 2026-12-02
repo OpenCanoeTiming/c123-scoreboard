@@ -45,3 +45,38 @@ for (const vp of viewports) {
     })
   }
 }
+
+/**
+ * The scale does not change between "no result yet" and the first result (issue #197): with
+ * displayRows=N the empty results list takes the same N-row height as a filled one.
+ */
+test('displayRows=4 scale is the same with an empty and with a filled results list', async ({ page }) => {
+  await page.setViewportSize({ width: 576, height: 960 })
+  const fixture = 'slalom-first-run-no-result'
+  const query = 'type=ledwall&displayRows=4&disableScroll=true'
+  const measure = async () => {
+    await expect(page.getByTestId('results-list')).toBeVisible()
+    await expect(page.getByTestId('oncourse')).toBeVisible()
+    await page.waitForTimeout(500) // the fit scale is debounced
+    return page.evaluate(() => {
+      const list = document.querySelector('[data-testid="results-list"]') as HTMLElement
+      return {
+        rows: list.querySelectorAll('[data-bib]').length,
+        onCourse: document.querySelector('[data-testid="oncourse"]') !== null,
+        scale: new DOMMatrix(getComputedStyle(document.querySelector('[data-layout-mode]')!).transform).a,
+      }
+    })
+  }
+
+  // The athlete is on course, the Standing has no result row
+  await openFixture(page, query, { fixture, steps: 2, settle: false, hydrationRows: 0 })
+  const empty = await measure()
+  // The athlete has finished: one result row
+  await openFixture(page, query, { fixture, steps: 'end', settle: false, hydrationRows: 0 })
+  const filled = await measure()
+
+  expect(empty.rows).toBe(0)
+  expect(filled.rows).toBe(1)
+  expect(empty.onCourse).toBe(true)
+  expect(empty.scale).toBeCloseTo(filled.scale, 2)
+})

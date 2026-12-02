@@ -10,7 +10,7 @@ import { expect, Page } from '@playwright/test'
  * a step count on the fake page clock, never a wall-clock wait:
  *
  * 1. install the page clock just after the hydration step's `observedAt`
- * 2. wait for the hydration rows
+ * 2. wait for the hydration rows (`hydrationRows`, default 2; 0 for a hydration with an empty results list)
  * 3. run the clock through the gaps of the first `steps` delta steps
  * 4. with `settle`, run it past every transient state (highlight, departing competitor, finished
  *    grace period, see docs/timing.md)
@@ -38,9 +38,9 @@ export function fixtureTimeTo(id: string, steps: number | 'end'): number {
 export async function openFixture(
   page: Page,
   query: string,
-  options: { fixture?: string; steps?: number | 'end'; settle?: boolean } = {}
+  options: { fixture?: string; steps?: number | 'end'; settle?: boolean; hydrationRows?: number } = {}
 ): Promise<void> {
-  const { fixture = BOARD, steps = 0, settle = false } = options
+  const { fixture = BOARD, steps = 0, settle = false, hydrationRows = 2 } = options
   const hydratedAt = Date.parse(readFixture(fixture).steps[0].observedAt)
 
   // A page's clock can be installed only once (tests may reload via this helper)
@@ -56,7 +56,7 @@ export async function openFixture(
       () => page.evaluate(() => document.querySelectorAll('[data-testid="results-list"] [data-bib]').length),
       { timeout: 30000 }
     )
-    .toBeGreaterThan(1)
+    .toBeGreaterThanOrEqual(hydrationRows)
 
   const to = fixtureTimeTo(fixture, steps)
   if (to > 0) {
