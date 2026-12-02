@@ -19,6 +19,8 @@ interface BoardProviderProps {
   policy?: DisplayPolicy
   /** `?category=`: the class the board is pinned to */
   category?: string | null
+  /** `?customTitle=`: the board's own title in place of the event name */
+  customTitle?: string | null
   children: ReactNode
 }
 
@@ -36,6 +38,7 @@ export function BoardProvider({
   connection,
   policy = defaultPolicy,
   category = null,
+  customTitle = null,
   children,
 }: BoardProviderProps) {
   const [seen, setSeen] = useState<{ store: StoreState; lifetimes: Lifetimes }>({ store, lifetimes: emptyLifetimes })
@@ -60,10 +63,10 @@ export function BoardProvider({
   }, [open, tick, clock, tickPeriodMs])
 
   const view = useMemo(
-    () => ({ ...selectBoardView(store, policy, clock, { category, lifetimes, remembered }), connection }),
+    () => ({ ...selectBoardView(store, policy, clock, { category, customTitle, lifetimes, remembered }), connection }),
     // `tick` re-evaluates the lifetimes against the Clock
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [store, policy, clock, category, connection, lifetimes, remembered, tick]
+    [store, policy, clock, category, customTitle, connection, lifetimes, remembered, tick]
   )
   return <BoardViewContext.Provider value={view}>{children}</BoardViewContext.Provider>
 }

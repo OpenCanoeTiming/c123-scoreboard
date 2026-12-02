@@ -23,6 +23,8 @@ export type StoreBoardView = Omit<BoardView, 'connection'>
 export interface SelectOptions {
   /** `?category=`: the class the board is pinned to, or null */
   category?: string | null
+  /** `?customTitle=`: replaces the event name in the title when non-empty (per board; the category and run stay) */
+  customTitle?: string | null
   /** The board's receipt stamps (`observeLifetimes`); none by default */
   lifetimes?: Lifetimes
   /** The Phase last chosen from the on-course set (`BoardProvider`), kept while nobody is on course; none by default */
@@ -43,7 +45,7 @@ export function selectBoardView(
   const klass = phase ? state.classes[phase.classId] : undefined
 
   const title: TitleView = {
-    event: state.event?.name ?? '',
+    event: options.customTitle?.trim() || (state.event?.name ?? ''),
     category: klass?.code ?? '',
     run: phase ? runLabel(phase, policy) : null,
   }

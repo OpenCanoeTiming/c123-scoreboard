@@ -163,7 +163,9 @@ export function startClientChannel(o: ClientChannelOptions): () => void {
     }
     if (data.type !== undefined) url.searchParams.set('type', data.type)
     if (data.displayRows !== undefined) url.searchParams.set('displayRows', String(data.displayRows))
-    if (data.customTitle !== undefined) url.searchParams.set('customTitle', data.customTitle)
+    // The server leaves unset fields out of the push (CLIENT-CONFIG), so no customTitle means none is wanted
+    if (data.customTitle) url.searchParams.set('customTitle', data.customTitle)
+    else url.searchParams.delete('customTitle')
     if (data.scrollToFinished !== undefined) url.searchParams.set('scrollToFinished', String(data.scrollToFinished))
     if (data.browseAfterHighlight !== undefined)
       url.searchParams.set('browseAfterHighlight', String(data.browseAfterHighlight))
