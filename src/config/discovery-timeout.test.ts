@@ -43,4 +43,34 @@ describe('discovery probes time out on the injected Clock', () => {
       expect(signalTimeout).not.toHaveBeenCalled()
     })
   }
+
+  // AbortSignal.timeout covered the body as well: the probe stays bounded while `json()` is read.
+  for (const [name, timeout, run, expected] of probes) {
+    it(`${name}: headers answered, body never finished: aborted at ${timeout} ms`, async () => {
+      let signal: AbortSignal | undefined
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (_url: string, init?: RequestInit) => {
+          signal = init?.signal ?? undefined
+          return {
+            ok: true,
+            json: () =>
+              new Promise((_resolve, reject) => {
+                signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')))
+              }),
+          } as unknown as Response
+        })
+      )
+      const clock = createFakeClock(1_000_000)
+      const result = run(clock)
+
+      await Promise.resolve()
+      await Promise.resolve()
+      clock.advance(timeout - 1)
+      expect(signal?.aborted).toBe(false)
+      clock.advance(1)
+      expect(signal?.aborted).toBe(true)
+      expect(await result).toBe(expected)
+    })
+  }
 })
