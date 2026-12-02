@@ -34,6 +34,7 @@ import styles from './App.module.css'
  * - partnerLogoUrl: string (partner logo URL, relative or absolute)
  * - footerImageUrl: string (footer banner URL, relative or absolute)
  * - category: string (fix scoreboard to specific class, e.g., "K1M")
+ * - customTitle: string (replaces the event name in the title; category and run stay)
  */
 function getUrlParams(): {
   server: string | null
@@ -41,6 +42,7 @@ function getUrlParams(): {
   fixture: string | null
   disableScroll: boolean
   category: string | null
+  customTitle: string | null
 } {
   const params = new URLSearchParams(window.location.search)
 
@@ -50,8 +52,9 @@ function getUrlParams(): {
   const fixture = params.get('fixture')
   const disableScroll = params.get('disableScroll') === 'true'
   const category = params.get('category')
+  const customTitle = params.get('customTitle')
 
-  return { server, source, fixture, disableScroll, category }
+  return { server, source, fixture, disableScroll, category, customTitle }
 }
 
 /**
@@ -196,7 +199,7 @@ function ErrorScreen({ message }: { message: string }) {
 /**
  * `?source=fixture&fixture=<id>`: the fixture through the store and the view-model (#158)
  */
-function FixtureApp({ id, category }: { id: string; category: string | null }) {
+function FixtureApp({ id, category, customTitle }: { id: string; category: string | null; customTitle: string | null }) {
   const clock = useClock()
   const fixture = useFixtureStore(id, clock)
 
@@ -207,7 +210,7 @@ function FixtureApp({ id, category }: { id: string; category: string | null }) {
     return <ErrorScreen message={fixture.message} />
   }
   return (
-    <BoardProvider store={fixture.state} clock={clock} connection="live" category={category}>
+    <BoardProvider store={fixture.state} clock={clock} connection="live" category={category} customTitle={customTitle}>
       <ScoreboardContent />
     </BoardProvider>
   )
@@ -226,7 +229,7 @@ function AppRoot() {
   const urlParams = useMemo(() => getUrlParams(), [])
 
   if (urlParams.source === 'fixture') {
-    return <FixtureApp id={urlParams.fixture ?? ''} category={urlParams.category} />
+    return <FixtureApp id={urlParams.fixture ?? ''} category={urlParams.category} customTitle={urlParams.customTitle} />
   }
   return <LiveApp urlParams={urlParams} />
 }
@@ -257,6 +260,7 @@ function LiveApp({ urlParams }: { urlParams: ReturnType<typeof getUrlParams> }) 
       openSocket={browserSocket}
       clock={clock}
       category={urlParams.category}
+      customTitle={urlParams.customTitle}
     >
       <ScoreboardContent />
     </LiveBoardProvider>
