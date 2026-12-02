@@ -6,7 +6,7 @@ import { readdirSync } from 'node:fs'
 // injected Clock. The lint rule enforces it over all of src/, src/clock being the only exemption.
 
 const eslint = new ESLint({ cwd: process.cwd() })
-const TIMING_RULES = new Set(['no-restricted-globals', 'no-restricted-properties'])
+const TIMING_RULES = new Set(['no-restricted-globals', 'no-restricted-properties', 'no-restricted-syntax'])
 
 const DIRECT_CALLS = [
   'Date.now()',
@@ -16,6 +16,8 @@ const DIRECT_CALLS = [
   'performance.now()',
   'window.setTimeout(() => {}, 1)',
   'globalThis.requestAnimationFrame(() => {})',
+  'new Date()',
+  'AbortSignal.timeout(1)',
 ]
 
 async function timingErrorsIn(filePath: string, call: string): Promise<number> {
@@ -24,6 +26,16 @@ async function timingErrorsIn(filePath: string, call: string): Promise<number> {
 }
 
 const timingErrors = (folder: string, call: string) => timingErrorsIn(`src/${folder}/probe.ts`, call)
+
+// `new Date()` reads the wall clock; `new Date(x)` only formats or parses a value it is given (a payload
+// timestamp, `clock.now()`), so the rule flags the form with no argument and nothing else.
+describe('lint rule: new Date() is flagged, new Date(x) is not', () => {
+  it('fails on new Date() and allows a date built from a value', { timeout: 60_000 }, async () => {
+    expect(await timingErrors('config', 'new Date()')).toBeGreaterThan(0)
+    expect(await timingErrors('config', 'new Date("2026-09-15T10:00:00Z")')).toBe(0)
+    expect(await timingErrors('config', 'new Date(0).toISOString()')).toBe(0)
+  })
+})
 
 describe('lint rule: no direct timer calls outside src/clock', () => {
   // every folder of src/ except clock and the __tests__ folders (tests keep their exemption), so a new folder is covered without touching the rule
