@@ -75,7 +75,7 @@ npm run build
 **Against a server:** in c123-server, `npm run dev:env` starts a recording player and the on-site process on free ports (see its README and `scripts/dev-env.mjs`):
 
 ```bash
-# in c123-server
+# in c123-server (the gh token needs read:packages: gh auth refresh -s read:packages)
 NODE_AUTH_TOKEN=$(gh auth token) C123_PROTOCOL_DOCS=../c123-protocol-docs \
   npm run dev:env -- --recording 2026-04-19-jarni-ne-odp --speed 10 --state-dir <fresh dir>
 # ports are in <state-dir>/state.json; stop with: npm run dev:env -- --down --state-dir <dir>
@@ -89,7 +89,7 @@ Open the board with `http://localhost:5173/?server=127.0.0.1:<serverPort>`; with
 
 ```bash
 npm run build                    # the script serves dist/ and does not build
-# in c123-server (ports are in <state-dir>/state.json)
+# in c123-server (ports are in <state-dir>/state.json; gh token needs read:packages: gh auth refresh -s read:packages)
 NODE_AUTH_TOKEN=$(gh auth token) C123_PROTOCOL_DOCS=../c123-protocol-docs \
   npm run dev:env -- --recording 2026-04-19-jarni-ne-odp --speed 10 --state-dir <fresh dir>
 npm run check:race -- --server 127.0.0.1:<serverPort> --control 127.0.0.1:<controlPort>
