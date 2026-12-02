@@ -20,20 +20,24 @@ const page: ClientPage = {
   reload: () => {},
 }
 
-function pushConfig(data: unknown) {
+/** Pushes each config in turn on one channel; returns the ClientState messages the board sent back. */
+function pushConfig(...pushes: unknown[]) {
   let on: { message(data: string): void } | undefined
+  const sent: { data: { current: { customTitle?: string } } }[] = []
   const stop = startClientChannel({
     serverUrl: 'http://scoreboard-host:27123',
     openSocket: (_url, handlers) => {
       on = handlers
-      return { send() {}, close() {} }
+      return { send: (m) => sent.push(JSON.parse(m)), close() {} }
     },
     clock: createFakeClock(Date.parse('2026-12-02T10:00:00.000Z')),
     page,
     version: '3.0.0',
   })
-  on!.message(JSON.stringify({ type: 'ConfigPush', timestamp: '2026-12-02T10:00:00.000Z', data }))
+  for (const data of pushes)
+    on!.message(JSON.stringify({ type: 'ConfigPush', timestamp: '2026-12-02T10:00:00.000Z', data }))
   stop()
+  return sent
 }
 
 beforeEach(() => {
@@ -41,8 +45,8 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  vi.unstubAllGlobals()
   cleanup()
+  vi.unstubAllGlobals()
   window.history.replaceState(null, '', '/')
 })
 
@@ -73,5 +77,15 @@ describe('customTitle from ConfigPush to the rendered title', () => {
     const title = await screen.findByTestId('title')
     expect(title.textContent).not.toMatch(/^ /)
     expect(title.textContent).toMatch(/\S/)
+  })
+
+  it('a ConfigPush without customTitle after one with it brings the event name back (cleared in the admin UI)', async () => {
+    window.history.replaceState(null, '', BOARD)
+    const sent = pushConfig({ customTitle: 'Finals', displayRows: 8 }, { displayRows: 8 })
+    expect(new URLSearchParams(window.location.search).has('customTitle')).toBe(false)
+    expect(sent.at(-1)!.data.current.customTitle).toBeUndefined()
+    render(<App />)
+    const title = await screen.findByTestId('title')
+    expect(title.textContent).toMatch(/^Autumn Slalom /)
   })
 })
