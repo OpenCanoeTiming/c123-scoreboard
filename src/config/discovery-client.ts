@@ -11,6 +11,9 @@
  *   }
  */
 
+import type { Clock } from '../clock/clock'
+import { productionClock } from '../clock/productionClock'
+
 // =============================================================================
 // Configuration
 // =============================================================================
@@ -54,6 +57,33 @@ export interface DiscoveryOptions {
   ignoreUrlParam?: boolean
   /** Custom subnets to scan (e.g., ['192.168.1', '10.0.0']) */
   subnets?: string[]
+  /** The Clock the probe timeouts run on (default: the production Clock) */
+  clock?: Clock
+}
+
+/**
+ * A fetch whose response is read by `read`, all within `timeout` ms: the Clock's `setTimeout` aborts the
+ * request, headers and body alike, in place of `AbortSignal.timeout`. The timer is cleared once `read` settles.
+ */
+async function fetchWithin<T>(
+  url: string,
+  timeout: number,
+  clock: Clock,
+  read: (response: Response) => Promise<T>
+): Promise<T> {
+  const controller = new AbortController()
+  const handle = clock.setTimeout(() => controller.abort(), timeout)
+  try {
+    const response = await fetch(url, {
+      signal: controller.signal,
+      // Prevent CORS preflight for faster probing
+      mode: 'cors',
+      credentials: 'omit',
+    })
+    return await read(response)
+  } finally {
+    clock.clearTimeout(handle)
+  }
 }
 
 // =============================================================================
@@ -85,13 +115,14 @@ export async function discoverC123Server(
   const port = options.port ?? C123_PORT
   const scanTimeout = options.timeout ?? DISCOVERY_TIMEOUT
   const probeTimeout = PROBE_TIMEOUT // Longer timeout for explicit/cached servers
+  const clock = options.clock ?? productionClock
 
   // 1. Check URL parameter (with longer timeout)
   if (!options.ignoreUrlParam) {
     const urlParam = new URLSearchParams(location.search).get('server')
     if (urlParam) {
       const url = normalizeServerUrl(urlParam, port)
-      if (await isServerAlive(url, probeTimeout)) {
+      if (await isServerAlive(url, probeTimeout, clock)) {
         if (!options.noCache) saveToCache(url)
         return url
       }
@@ -103,7 +134,7 @@ export async function discoverC123Server(
   if (!options.noCache) {
     const cached = localStorage.getItem(STORAGE_KEY)
     if (cached) {
-      if (await isServerAlive(cached, probeTimeout)) {
+      if (await isServerAlive(cached, probeTimeout, clock)) {
         return cached
       }
       // Cache server not responding - clear cache and continue to autodiscover
@@ -114,7 +145,7 @@ export async function discoverC123Server(
   // 3. Scan subnets (autodiscover with short timeout for speed)
   const subnets = options.subnets ?? getSubnetsToScan()
   for (const subnet of subnets) {
-    const discovered = await scanSubnet(subnet, port, scanTimeout)
+    const discovered = await scanSubnet(subnet, port, scanTimeout, clock)
     if (discovered) {
       if (!options.noCache) saveToCache(discovered)
       return discovered
@@ -188,12 +219,14 @@ export function getSubnetsToScan(): string[] {
  * @param subnet - Subnet prefix (e.g., "192.168.1")
  * @param port - Port to probe (default: 27123)
  * @param timeout - Probe timeout in ms (default: 200)
+ * @param clock - The Clock the probe timeouts run on
  * @returns Server URL or null if not found
  */
 export async function scanSubnet(
   subnet: string,
   port: number = C123_PORT,
-  timeout: number = DISCOVERY_TIMEOUT
+  timeout: number = DISCOVERY_TIMEOUT,
+  clock: Clock = productionClock
 ): Promise<string | null> {
   // Generate IPs in optimized order
   const priorityHosts = [1, 2, 10, 100, 50, 150, 200, 254]
@@ -216,7 +249,7 @@ export async function scanSubnet(
   for (let i = 0; i < ipsToScan.length; i += BATCH_SIZE) {
     const batch = ipsToScan.slice(i, i + BATCH_SIZE)
     const results = await Promise.all(
-      batch.map((ip) => probeServer(ip, port, timeout).catch(() => null))
+      batch.map((ip) => probeServer(ip, port, timeout, clock).catch(() => null))
     )
 
     const found = results.find((r) => r !== null)
@@ -237,23 +270,17 @@ export async function scanSubnet(
 export async function probeServer(
   ip: string,
   port: number = C123_PORT,
-  timeout: number = DISCOVERY_TIMEOUT
+  timeout: number = DISCOVERY_TIMEOUT,
+  clock: Clock = productionClock
 ): Promise<string | null> {
   const url = `http://${ip}:${port}`
   try {
-    const response = await fetch(`${url}/api/discover`, {
-      signal: AbortSignal.timeout(timeout),
-      // Prevent CORS preflight for faster probing
-      mode: 'cors',
-      credentials: 'omit',
-    })
-
-    if (response.ok) {
+    const found = await fetchWithin(`${url}/api/discover`, timeout, clock, async (response) => {
+      if (!response.ok) return false
       const data: DiscoverResponse = await response.json()
-      if (data.service === 'c123-server') {
-        return url
-      }
-    }
+      return data.service === 'c123-server'
+    })
+    if (found) return url
   } catch {
     // Timeout or network error - server not found at this IP
   }
@@ -270,25 +297,20 @@ export async function probeServer(
  *
  * @param url - Server URL to check (e.g., "http://192.168.1.50:27123")
  * @param timeout - Request timeout in ms
+ * @param clock - The Clock the timeout runs on
  * @returns true if server responds correctly
  */
 export async function isServerAlive(
   url: string,
-  timeout: number = DISCOVERY_TIMEOUT
+  timeout: number = DISCOVERY_TIMEOUT,
+  clock: Clock = productionClock
 ): Promise<boolean> {
   try {
-    const response = await fetch(`${url}/api/discover`, {
-      signal: AbortSignal.timeout(timeout),
-      mode: 'cors',
-      credentials: 'omit',
-    })
-
-    if (response.ok) {
+    return await fetchWithin(`${url}/api/discover`, timeout, clock, async (response) => {
+      if (!response.ok) return false
       const data: DiscoverResponse = await response.json()
       return data.service === 'c123-server'
-    }
-
-    return false
+    })
   } catch {
     return false
   }
@@ -309,20 +331,13 @@ export const isC123Server = isServerAlive
  */
 export async function getServerInfo(
   url: string,
-  timeout: number = DISCOVERY_TIMEOUT * 5
+  timeout: number = DISCOVERY_TIMEOUT * 5,
+  clock: Clock = productionClock
 ): Promise<DiscoverResponse | null> {
   try {
-    const response = await fetch(`${url}/api/discover`, {
-      signal: AbortSignal.timeout(timeout),
-      mode: 'cors',
-      credentials: 'omit',
-    })
-
-    if (response.ok) {
-      return await response.json()
-    }
-
-    return null
+    return await fetchWithin(`${url}/api/discover`, timeout, clock, async (response) =>
+      response.ok ? ((await response.json()) as DiscoverResponse) : null
+    )
   } catch {
     return null
   }

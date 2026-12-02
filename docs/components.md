@@ -14,7 +14,7 @@ Components render a `BoardView` (`src/view/boardView.ts`) and nothing else: disp
 | `rows`, `resultsScroll` | `ResultsList`, `ResultRow` |
 | `visibility` | which of the blocks above are shown |
 
-Other folders: `Layout` (page frame for vertical and ledwall), `Footer`, `TimeDisplay`, `DebugView`, `ErrorBoundary`.
+Other folders: `Layout` (page frame for vertical and ledwall), `Footer`, `TimeDisplay`, `ErrorBoundary`.
 
 ## Hooks (`src/hooks`)
 

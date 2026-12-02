@@ -10,7 +10,9 @@
  * - `?category=` pins a class: only its Phases are candidates.
  * Only held Phases are candidates: an on-course Attempt whose Phase is not held yet is passed over (L104).
  * One thing is remembered (RULINGS R-28; c123-scoreboard#192): the Phase last chosen from the on-course set.
- * While that set is empty the board keeps it, so a finished race stays until the next race's first start.
+ * While the board counts nobody on course (an Attempt at the start, or whose run has ended outside its
+ * grace period, does not count, so the server's set may be non-empty) it keeps it, so a finished race stays
+ * until the next race's first start.
  * The memory is the caller's (`BoardProvider`); a remembered Phase that is not held (deleted) or not of the
  * pinned class is no candidate, and a board with no memory (fresh, reloaded) falls back to the Standing rule.
  */

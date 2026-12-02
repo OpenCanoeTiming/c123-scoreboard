@@ -309,6 +309,17 @@ describe('per-field deltas (CONTRACTS §7.2)', () => {
     expect(s.phases[PHASE_1].pair).toBeNull()
   })
 
+  it('applies a bare null in a delta: the delivered null replaces the held value (L31)', () => {
+    const paired = applyMessage(hydrated(), {
+      seq: 1041,
+      type: 'phase.updated',
+      phaseId: PHASE_2,
+      fields: { pair: { role: 'second', siblingPhaseId: PHASE_1, combination: 'best' } },
+    })
+    const s = applyMessage(paired, { seq: 1042, type: 'phase.updated', phaseId: PHASE_2, fields: { pair: null } })
+    expect(s.phases[PHASE_2].pair).toBeNull()
+  })
+
   it('creates an Attempt from the first message for an unknown attemptId', () => {
     const whole = attempt('K1W_BR1_7', '4')
     const { attemptId, ...fields } = whole
