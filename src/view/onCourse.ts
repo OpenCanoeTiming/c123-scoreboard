@@ -12,7 +12,7 @@
  *
  * The featured row: the latest finisher for `finishDisplayMs`; else the first Attempt counted on course;
  * else, for `departingMs`, an athlete whose run on course ended in a mark. Time and penalty are shown as
- * delivered and never ticked; with `?category=` every part of it considers only Attempts of the pinned
+ * delivered and never ticked; a running time is running time plus penalties (R-29, #200); with `?category=` every part of it considers only Attempts of the pinned
  * class (#182); gate penalties come from `gates`, a gate not judged (`null`) shows nothing.
  */
 import type { Attempt, Gate, Observed } from '@opencanoetiming/c123-contract'
@@ -28,6 +28,8 @@ function known<T>(field: Observed<T> | undefined): T | null {
 
 /** Upstream's running display: whole seconds while running, decimals during a split hold (DERIVATIONS §4.3). */
 const asDelivered = (s: number) => (Number.isInteger(s) ? String(s) : s.toFixed(2))
+/** Running time plus penalty seconds of one Attempt from one push: display arithmetic only (RULINGS R-29), rounded against float noise. */
+const withPenalty = (elapsed: number, penalty: number) => Math.round((elapsed + penalty) * 100) / 100
 const seconds = (s: number) => s.toFixed(2)
 
 function runEnded(attempt: Attempt): boolean {
@@ -73,7 +75,7 @@ function gatePenalties(gates: Gate[] | null, policy: DisplayPolicy): GatePenalty
 function toFeatured(state: StoreState, attempt: Attempt, departing: boolean, policy: DisplayPolicy): FeaturedRowView {
   const outcome = known(attempt.outcome)
   const time =
-    outcome?.kind === 'running' ? asDelivered(outcome.elapsedSeconds) : outcome?.kind === 'duration' ? seconds(outcome.totalSeconds) : ''
+    outcome?.kind === 'running' ? asDelivered(withPenalty(outcome.elapsedSeconds, outcome.penaltySeconds)) : outcome?.kind === 'duration' ? seconds(outcome.totalSeconds) : ''
   const pen = outcome?.kind === 'running' || outcome?.kind === 'duration' ? outcome.penaltySeconds : 0
   const entryId = known(attempt.entry)?.entryId
   return {
