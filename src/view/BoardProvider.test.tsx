@@ -119,10 +119,93 @@ describe('BoardProvider re-evaluates the lifetimes on a Clock tick (tier 3)', ()
     while (!h.done) step() // the closure after 1 s, then a newer C1W Standing
     expect(probe()).toEqual({ category: 'K1M', featured: '2', highlight: '2' })
 
+    // With nobody on course the board keeps the Phase it last chose from the on-course set (RULINGS R-28).
     act(() => h.clock.advance(finish + FINISHED_GRACE_PERIOD + TICK_PERIOD_MS - h.clock.now()))
-    expect(probe()).toEqual({ category: 'C1W', featured: '2', highlight: null })
+    expect(probe()).toEqual({ category: 'K1M', featured: '2', highlight: null })
 
     act(() => h.clock.advance(finish + FINISH_DISPLAY_DURATION + TICK_PERIOD_MS - h.clock.now()))
-    expect(probe()).toEqual({ category: 'C1W', featured: null, highlight: null })
+    expect(probe()).toEqual({ category: 'K1M', featured: null, highlight: null })
+  })
+})
+
+// The board keeps the race just finished until the next race's first start (c123-scoreboard#192; RULINGS
+// R-28, CLIENT-OBLIGATIONS L73, c123-scoreboard#170 choice 9): it remembers the Phase it last chose from the
+// on-course set and keeps it while that set is empty. A deleted Phase, or a board with no memory, falls back
+// to the most recently changed Standing.
+describe('BoardProvider keeps the finished race until the next start (tier 3)', () => {
+  const KEEP = resolve(process.cwd(), 'tests/fixtures/synthetic/slalom-keep-finished-race.json')
+
+  function Probe() {
+    const v = useBoardView()
+    return <output data-testid="probe">{JSON.stringify([v.title.category, v.rows.map((r) => r.bib)])}</output>
+  }
+  const shown = (): [string, string[]] => JSON.parse(screen.getByTestId('probe').textContent ?? 'null')
+
+  function play(category: string | null = null) {
+    const h = startHarness(loadFixture(JSON.parse(readFileSync(KEEP, 'utf8'))), { offsetMs: OFFSET })
+    const tree = () => (
+      <BoardProvider store={h.state} clock={h.clock} connection="live" category={category}>
+        <Probe />
+      </BoardProvider>
+    )
+    const { rerender, unmount } = render(tree())
+    const steps = (n: number) => {
+      for (let i = 0; i < n; i++) {
+        act(() => h.next())
+        rerender(tree())
+      }
+    }
+    return { h, steps, unmount }
+  }
+
+  it('(a) after the last finish of K1M, a change in the C1W Standing with nobody on course: K1M stays', () => {
+    const { steps } = play()
+    steps(5) // K1M bib 2 starts, finishes, leaves the set; the K1M Standing re-ranks
+    expect(shown()[0]).toBe('K1M')
+    steps(1) // the C1W Standing changes, nobody on course
+    const [title, bibs] = shown()
+    expect(title).toBe('K1M')
+    expect(bibs).toEqual(['1', '2'])
+  })
+
+  it('(b) the first C1W Attempt goes on course: C1W shows, and stays after its finish', () => {
+    const { steps } = play()
+    steps(8) // ... C1W bib 12 starts and is listed
+    expect(shown()[0]).toBe('C1W')
+    steps(4) // it finishes, the C1W Standing re-ranks, then the K1M Standing changes, nobody on course
+    const [title, bibs] = shown()
+    expect(title).toBe('C1W')
+    expect(bibs).toEqual(['11', '12'])
+  })
+
+  it('(c) the remembered Phase is deleted: the most recently changed Standing', () => {
+    const { steps } = play()
+    steps(13) // ... the C1W Phase is deleted with nobody on course
+    const [title, bibs] = shown()
+    expect(title).toBe('K1M')
+    expect(bibs).toEqual(['1', '2'])
+  })
+
+  it('(d) a board opened in the gap has no memory: the most recently changed Standing until the next start', () => {
+    const { h, steps, unmount } = play()
+    steps(6)
+    unmount()
+    const fresh = () => (
+      <BoardProvider store={h.state} clock={h.clock} connection="live">
+        <Probe />
+      </BoardProvider>
+    )
+    const { rerender } = render(fresh())
+    expect(shown()[0]).toBe('C1W')
+    act(() => h.next()) // C1W bib 12 starts
+    act(() => h.next())
+    rerender(fresh())
+    expect(shown()[0]).toBe('C1W')
+  })
+
+  it('?category= is honoured: a board pinned to C1W shows C1W in the gap', () => {
+    const { steps } = play('C1W')
+    steps(6)
+    expect(shown()[0]).toBe('C1W')
   })
 })

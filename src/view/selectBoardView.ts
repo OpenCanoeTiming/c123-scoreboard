@@ -25,6 +25,8 @@ export interface SelectOptions {
   category?: string | null
   /** The board's receipt stamps (`observeLifetimes`); none by default */
   lifetimes?: Lifetimes
+  /** The Phase last chosen from the on-course set (`BoardProvider`), kept while nobody is on course; none by default */
+  remembered?: string | null
 }
 
 /** The domain state as the board shows it, under `policy`, at `clock.now()`. */
@@ -37,7 +39,7 @@ export function selectBoardView(
   const now = clock.now()
   const lifetimes = options.lifetimes ?? emptyLifetimes
   const onCourse = countedOnCourse(state, lifetimes, policy, now, options.category ?? null)
-  const phase = choosePhase(state, options.category ?? null, onCourse)
+  const phase = choosePhase(state, options.category ?? null, onCourse, options.remembered ?? null)
   const klass = phase ? state.classes[phase.classId] : undefined
 
   const title: TitleView = {
