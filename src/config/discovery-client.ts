@@ -62,19 +62,25 @@ export interface DiscoveryOptions {
 }
 
 /**
- * A fetch that is aborted by the Clock's `setTimeout` after `timeout` ms, in place of `AbortSignal.timeout`
- * (every timer goes through the injected Clock). The timer is cleared once the request settles.
+ * A fetch whose response is read by `read`, all within `timeout` ms: the Clock's `setTimeout` aborts the
+ * request, headers and body alike, in place of `AbortSignal.timeout`. The timer is cleared once `read` settles.
  */
-async function fetchWithin(url: string, timeout: number, clock: Clock): Promise<Response> {
+async function fetchWithin<T>(
+  url: string,
+  timeout: number,
+  clock: Clock,
+  read: (response: Response) => Promise<T>
+): Promise<T> {
   const controller = new AbortController()
   const handle = clock.setTimeout(() => controller.abort(), timeout)
   try {
-    return await fetch(url, {
+    const response = await fetch(url, {
       signal: controller.signal,
       // Prevent CORS preflight for faster probing
       mode: 'cors',
       credentials: 'omit',
     })
+    return await read(response)
   } finally {
     clock.clearTimeout(handle)
   }
@@ -269,14 +275,12 @@ export async function probeServer(
 ): Promise<string | null> {
   const url = `http://${ip}:${port}`
   try {
-    const response = await fetchWithin(`${url}/api/discover`, timeout, clock)
-
-    if (response.ok) {
+    const found = await fetchWithin(`${url}/api/discover`, timeout, clock, async (response) => {
+      if (!response.ok) return false
       const data: DiscoverResponse = await response.json()
-      if (data.service === 'c123-server') {
-        return url
-      }
-    }
+      return data.service === 'c123-server'
+    })
+    if (found) return url
   } catch {
     // Timeout or network error - server not found at this IP
   }
@@ -302,14 +306,11 @@ export async function isServerAlive(
   clock: Clock = productionClock
 ): Promise<boolean> {
   try {
-    const response = await fetchWithin(`${url}/api/discover`, timeout, clock)
-
-    if (response.ok) {
+    return await fetchWithin(`${url}/api/discover`, timeout, clock, async (response) => {
+      if (!response.ok) return false
       const data: DiscoverResponse = await response.json()
       return data.service === 'c123-server'
-    }
-
-    return false
+    })
   } catch {
     return false
   }
@@ -334,13 +335,9 @@ export async function getServerInfo(
   clock: Clock = productionClock
 ): Promise<DiscoverResponse | null> {
   try {
-    const response = await fetchWithin(`${url}/api/discover`, timeout, clock)
-
-    if (response.ok) {
-      return await response.json()
-    }
-
-    return null
+    return await fetchWithin(`${url}/api/discover`, timeout, clock, async (response) =>
+      response.ok ? ((await response.json()) as DiscoverResponse) : null
+    )
   } catch {
     return null
   }
