@@ -4,6 +4,8 @@ import type { StoreState } from '../store/store'
 import type { ConnectionView } from './boardView'
 import { displayPolicy as defaultPolicy, type DisplayPolicy } from './displayPolicy'
 import { anyOpen, emptyLifetimes, observeLifetimes, type Lifetimes } from './lifetimes'
+import { countedOnCourse } from './onCourse'
+import { onCoursePhase } from './phaseChoice'
 import { selectBoardView } from './selectBoardView'
 import { BoardViewContext } from './useBoardView'
 import { useLiveStore, type LiveStoreOptions } from './useLiveStore'
@@ -25,7 +27,8 @@ interface BoardProviderProps {
  *
  * Every new store is observed for the receipt stamps of the display lifetimes, on the Clock. While a
  * lifetime is open, the view is re-evaluated on a Clock tick of `policy.lifetimes.tickPeriodMs`, so a
- * lapsed lifetime ends without new data (CLIENT-OBLIGATIONS L121).
+ * lapsed lifetime ends without new data (CLIENT-OBLIGATIONS L121). The board also remembers the Phase it
+ * last chose from the on-course set and keeps it while nobody is on course (RULINGS R-28; `phaseChoice.ts`).
  */
 export function BoardProvider({
   store,
@@ -42,6 +45,11 @@ export function BoardProvider({
     setSeen({ store, lifetimes })
   }
 
+  const [memory, setMemory] = useState<string | null>(null)
+  const chosen = onCoursePhase(store, category, countedOnCourse(store, lifetimes, policy, clock.now(), category))?.phaseId ?? null
+  const remembered = chosen ?? memory
+  if (chosen !== null && chosen !== memory) setMemory(chosen)
+
   const [tick, setTick] = useState(0)
   const { finishDisplayMs, finishedGraceMs, highlightMs, departingMs, tickPeriodMs } = policy.lifetimes
   const open = anyOpen(lifetimes, Math.max(finishDisplayMs, finishedGraceMs, highlightMs, departingMs), clock.now())
@@ -52,10 +60,10 @@ export function BoardProvider({
   }, [open, tick, clock, tickPeriodMs])
 
   const view = useMemo(
-    () => ({ ...selectBoardView(store, policy, clock, { category, lifetimes }), connection }),
+    () => ({ ...selectBoardView(store, policy, clock, { category, lifetimes, remembered }), connection }),
     // `tick` re-evaluates the lifetimes against the Clock
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [store, policy, clock, category, connection, lifetimes, tick]
+    [store, policy, clock, category, connection, lifetimes, remembered, tick]
   )
   return <BoardViewContext.Provider value={view}>{children}</BoardViewContext.Provider>
 }
