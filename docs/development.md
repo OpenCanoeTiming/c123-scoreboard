@@ -114,10 +114,10 @@ npm test -- src/view/selectBoardView.test.ts   # one file
 
 ```typescript
 // Good
-import { formatTime } from '@/utils/formatTime'
+import { formatName } from '@/utils/formatName'
 
 // Avoid
-import { formatTime } from '../../utils/formatTime'
+import { formatName } from '../../utils/formatName'
 ```
 
 ### React Components
@@ -154,7 +154,7 @@ ComponentName/
 |------|------------|---------|
 | Components | PascalCase | `ResultsList.tsx` |
 | Hooks | camelCase with `use` prefix | `useAutoScroll.ts` |
-| Utilities | camelCase | `formatTime.ts` |
+| Utilities | camelCase | `formatName.ts` |
 | Types/Interfaces | PascalCase | `BoardView`, `ResultRowView` |
 | Constants | UPPER_SNAKE_CASE | `SCROLL_SPEED` |
 | CSS files | Component name | `ResultsList.css` |
@@ -183,17 +183,17 @@ Time in tests passes only through the fake Clock; see [testing.md](testing.md).
 ### Writing Unit Tests
 
 ```typescript
-// src/utils/__tests__/formatTime.test.ts
+// src/utils/__tests__/formatName.test.ts
 import { describe, it, expect } from 'vitest'
-import { formatTime } from '../formatTime'
+import { formatName } from '../formatName'
 
-describe('formatTime', () => {
-  it('formats seconds with two decimal places', () => {
-    expect(formatTime(123.456)).toBe('123.45')
+describe('formatName', () => {
+  it('returns an empty string for null', () => {
+    expect(formatName(null)).toBe('')
   })
 
-  it('handles null gracefully', () => {
-    expect(formatTime(null)).toBe('-')
+  it('trims whitespace', () => {
+    expect(formatName('  KREJČÍ Jakub  ')).toBe('KREJČÍ Jakub')
   })
 })
 ```
