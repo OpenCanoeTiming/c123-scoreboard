@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it } from 'vitest'
 import { createFakeClock } from '../clock/fakeClock'
 import { loadAssets, saveAssets } from '../utils/assetStorage'
@@ -124,6 +125,13 @@ describe('client channel: ClientState', () => {
 })
 
 describe('client channel: ConfigPush', () => {
+  it('declares no custom parameter map (removed, #206); customTitle stays', () => {
+    // Test files are not type-checked here, so the declaration is checked on the source text.
+    const source = readFileSync('src/config/clientChannel.ts', 'utf8')
+    expect(source).not.toMatch(/\bcustom\??:/)
+    expect(source).toMatch(/\bcustomTitle\??:/)
+  })
+
   it('applies every parameter the board supports today, then reports the applied configuration', () => {
     const t = setup('http://board.local/?server=scoreboard-host')
     t.last().on.open()
