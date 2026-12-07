@@ -34,7 +34,6 @@ interface ConfigPushData {
   raceFilter?: string[]
   showOnCourse?: boolean
   showResults?: boolean
-  custom?: Record<string, string | number | boolean>
 }
 ```
 

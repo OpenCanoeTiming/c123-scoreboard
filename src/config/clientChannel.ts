@@ -43,7 +43,6 @@ export type ConfigPushData = {
   scrollToFinished?: boolean
   browseAfterHighlight?: boolean
   assets?: Partial<Record<AssetKey, string | null>>
-  custom?: Record<string, string | number | boolean>
   label?: string
 }
 
