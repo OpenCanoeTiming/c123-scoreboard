@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createFakeClock } from '../clock/fakeClock'
-import { getServerInfo, isServerAlive, probeServer } from './discovery-client'
+import { discoverC123Server, getServerInfo, isServerAlive, probeServer } from './discovery-client'
 
 // The discovery probes time out on the injected Clock, never on AbortSignal.timeout (TEST-ARCHITECTURE §5;
 // CLIENT-OBLIGATIONS L120; c123-scoreboard#201). The probe values are unchanged: 200 ms for a scan, 3 s for
@@ -73,4 +73,22 @@ describe('discovery probes time out on the injected Clock', () => {
       expect(await result).toBe(expected)
     })
   }
+})
+
+// c123-scoreboard#209: a localStorage that throws must not reject discovery; the cache is skipped, as in every other access.
+describe('discoverC123Server with a localStorage that throws', () => {
+  it('skips the cache and goes on to the scan', async () => {
+    vi.stubGlobal('localStorage', {
+      getItem: () => {
+        throw new Error('blocked')
+      },
+      setItem: () => {
+        throw new Error('blocked')
+      },
+      removeItem: () => {
+        throw new Error('blocked')
+      },
+    })
+    await expect(discoverC123Server({ ignoreUrlParam: true, subnets: [] })).resolves.toBeNull()
+  })
 })
