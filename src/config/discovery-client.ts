@@ -132,7 +132,7 @@ export async function discoverC123Server(
   // 2. Check cached server (with longer timeout)
   // If cache fails, fall through to subnet scan (autodiscover)
   if (!options.noCache) {
-    const cached = localStorage.getItem(STORAGE_KEY)
+    const cached = getFromCache()
     if (cached) {
       if (await isServerAlive(cached, probeTimeout, clock)) {
         return cached

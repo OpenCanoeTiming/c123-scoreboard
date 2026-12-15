@@ -1,4 +1,7 @@
 import { Component, type ReactNode, type ErrorInfo } from 'react'
+import { productionClock } from '@/clock/productionClock'
+import type { TimerHandle } from '@/clock/clock'
+import { recoveryPauseMs } from '@/view/displayPolicy'
 import styles from './ErrorBoundary.module.css'
 
 /**
@@ -57,11 +60,33 @@ export class ErrorBoundary extends Component<
       errorInfo.componentStack
     )
 
+    this.scheduleRetry()
+
     // Call optional error callback
     this.props.onError?.(error, errorInfo)
   }
 
+  // An unattended board has nobody to press "Zkusit znovu": the boundary tries again by itself after a pause
+  // that doubles with each failure in a row (c123-scoreboard#209).
+  private failures = 0
+  private retryTimer: TimerHandle | null = null
+
+  private scheduleRetry(): void {
+    if (this.retryTimer !== null) return
+    this.retryTimer = productionClock.setTimeout(() => {
+      this.retryTimer = null
+      this.handleRetry()
+    }, recoveryPauseMs(this.failures++))
+  }
+
+  componentWillUnmount(): void {
+    if (this.retryTimer !== null) productionClock.clearTimeout(this.retryTimer)
+    this.retryTimer = null
+  }
+
   private handleRetry = (): void => {
+    if (this.retryTimer !== null) productionClock.clearTimeout(this.retryTimer)
+    this.retryTimer = null
     this.setState({ hasError: false, error: null })
   }
 

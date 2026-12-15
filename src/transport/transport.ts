@@ -8,6 +8,7 @@ import type {
   WsMessage,
 } from '@opencanoetiming/c123-contract'
 import type { Clock, TimerHandle } from '../clock/clock'
+import { HYDRATION_READ_TIMEOUT_MS } from '../view/displayPolicy'
 import { applyMessage, hydrate, type StoreState } from '../store/store'
 
 /** §7.2 `heartbeatSeconds`: `sources.updated` arrives at least this often. */
@@ -53,10 +54,23 @@ function errorCode(body: unknown): string | undefined {
 }
 
 /** Step 3 of §1.6: every §7.1 body the board needs, keyed by its GET path, and the smallest `asOfSeq`. */
-async function readSnapshot(base: string, fetch: FetchLike): Promise<Snapshot> {
+async function readSnapshot(base: string, fetch: FetchLike, clock: Clock): Promise<Snapshot> {
   const get = async (path: string): Promise<{ status: number; body: unknown }> => {
-    const res = await fetch(base + path)
-    return { status: res.status, body: await res.json() }
+    // Every read has a limit, on the injected Clock: one that is not answered fails like any other read.
+    let timer: TimerHandle | undefined
+    const limit = new Promise<never>((_, reject) => {
+      timer = clock.setTimeout(() => reject(new Error(`GET ${path}: no answer in ${HYDRATION_READ_TIMEOUT_MS} ms`)), HYDRATION_READ_TIMEOUT_MS)
+    })
+    const read = (async () => {
+      const res = await fetch(base + path)
+      return { status: res.status, body: await res.json() }
+    })()
+    read.catch(() => {}) // a read that fails after the limit has been given up on
+    try {
+      return await Promise.race([read, limit])
+    } finally {
+      clock.clearTimeout(timer!)
+    }
   }
   const ok = (path: string, r: { status: number; body: unknown }) => {
     if (r.status !== 200) throw new Error(`GET ${path}: HTTP ${r.status} ${errorCode(r.body) ?? ''}`)
@@ -151,7 +165,7 @@ export function startTransport(o: TransportOptions): () => void {
     socket = o.openSocket(wsUrl, {
       open() {
         if (!current()) return
-        readSnapshot(base, o.fetch).then(
+        readSnapshot(base, o.fetch, o.clock).then(
           ({ responses, asOfSeq }) => {
             if (!current() || !buffer) return
             let state = hydrate(responses, asOfSeq)
