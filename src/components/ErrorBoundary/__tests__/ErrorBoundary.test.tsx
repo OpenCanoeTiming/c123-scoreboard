@@ -1,6 +1,6 @@
 import type React from 'react'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, act } from '@testing-library/react'
 import { ErrorBoundary, withErrorBoundary } from '../ErrorBoundary'
 
 /**
@@ -324,5 +324,80 @@ describe('withErrorBoundary HOC', () => {
     // Trigger error
     rerender(<SafeComponent fail={true} />)
     expect(screen.getByText('Chyba v UnstableComponent')).toBeInTheDocument()
+  })
+})
+
+// c123-scoreboard#209: the board runs unattended, so an error caught by the boundary ends by itself.
+describe('ErrorBoundary: recovers without a person', () => {
+  let renders = 0
+  let broken = true
+  function Flaky() {
+    renders++
+    if (broken) throw new Error('flaky')
+    return <div data-testid="child-content">ok</div>
+  }
+  const originalConsoleError = console.error
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+    console.error = vi.fn()
+    renders = 0
+    broken = true
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+    console.error = originalConsoleError
+  })
+
+  it('renders the children again after a pause, with no click', () => {
+    render(
+      <ErrorBoundary>
+        <Flaky />
+      </ErrorBoundary>
+    )
+    expect(screen.getByTestId('error-boundary')).toBeInTheDocument()
+    broken = false // what threw is fine again
+    act(() => {
+      vi.advanceTimersByTime(60_000)
+    })
+    expect(screen.getByTestId('child-content')).toBeInTheDocument()
+  })
+
+  it('waits longer after each failed attempt, so a component that keeps throwing does not flash in a loop', () => {
+    render(
+      <ErrorBoundary>
+        <Flaky />
+      </ErrorBoundary>
+    )
+    const attempts: number[] = []
+    let last = renders
+    for (let second = 1; second <= 120; second++) {
+      act(() => {
+        vi.advanceTimersByTime(1_000)
+      })
+      if (renders !== last) {
+        attempts.push(second)
+        last = renders
+      }
+    }
+    expect(attempts.length).toBeGreaterThanOrEqual(3)
+    const gaps = attempts.slice(1).map((at, i) => at - attempts[i])
+    for (let i = 1; i < gaps.length; i++) expect(gaps[i]).toBeGreaterThanOrEqual(gaps[i - 1])
+    expect(gaps[gaps.length - 1]).toBeGreaterThan(gaps[0])
+    expect(attempts[0]).toBeGreaterThanOrEqual(2) // not at once
+  })
+
+  it('stops retrying when it is unmounted', () => {
+    const { unmount } = render(
+      <ErrorBoundary>
+        <Flaky />
+      </ErrorBoundary>
+    )
+    unmount()
+    const before = renders
+    act(() => {
+      vi.advanceTimersByTime(600_000)
+    })
+    expect(renders).toBe(before)
   })
 })
