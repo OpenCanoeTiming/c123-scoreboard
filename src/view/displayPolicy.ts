@@ -29,6 +29,12 @@ export const DEPARTING_TIMEOUT = 3000
 /** The Clock tick on which the lifetimes are re-evaluated while one is open. */
 export const TICK_PERIOD_MS = 250
 
+/**
+ * A read of the connect/re-hydrate handshake that is not answered in this long has failed (c123-scoreboard#208).
+ * The server is on the same LAN, so ten seconds is far past any answer; a failed read goes to the reconnect.
+ */
+export const HYDRATION_READ_TIMEOUT_MS = 10_000
+
 export type NoResultStatus = Extract<Outcome, { kind: 'no-result' }>['status']
 
 export interface DisplayPolicy {
