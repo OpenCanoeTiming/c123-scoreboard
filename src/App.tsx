@@ -14,9 +14,11 @@ import { useBoardView } from '@/view/useBoardView'
 import { BoardProvider, LiveBoardProvider } from '@/view/BoardProvider'
 import { useFixtureStore } from '@/fixture/FixtureSource'
 import { productionClock } from '@/clock/productionClock'
+import type { TimerHandle } from '@/clock/clock'
 import { ClockProvider, useClock } from '@/clock/clockContext'
 import { browserSocket, type FetchLike } from '@/transport/transport'
 import { browserClientSocket, browserPage, startClientChannel } from '@/config/clientChannel'
+import { DISCOVERY_ATTEMPT_LIMIT_MS, recoveryPauseMs } from '@/view/displayPolicy'
 import { APP_VERSION } from '@/version'
 import styles from './App.module.css'
 
@@ -114,23 +116,38 @@ type ServerState =
   | { status: 'error'; message: string }
 
 function useServerUrl(server: string | null): ServerState {
+  const clock = useClock()
   const [discovered, setDiscovered] = useState<ServerState>({ status: 'discovering' })
+  // Failures in a row: each retry pauses longer (#209). Nobody is at an unattended board to reload it.
+  const [failures, setFailures] = useState(0)
 
   useEffect(() => {
     if (server) return
     let cancelled = false
-    discoverC123Server({ ignoreUrlParam: true }).then((url) => {
-      if (cancelled) return
-      setDiscovered(
-        url
-          ? { status: 'ready', url }
-          : { status: 'error', message: 'No C123 Server found. Use ?server=host:port' }
-      )
-    })
+    let over = false
+    const timers: TimerHandle[] = []
+    const failed = (message: string | null) => {
+      if (cancelled || over) return
+      over = true
+      if (message) setDiscovered({ status: 'error', message })
+      timers.push(clock.setTimeout(() => setFailures(failures + 1), recoveryPauseMs(failures)))
+    }
+    timers.push(clock.setTimeout(() => failed(null), DISCOVERY_ATTEMPT_LIMIT_MS)) // a hung discovery
+    discoverC123Server({ ignoreUrlParam: true }).then(
+      (url) => {
+        if (cancelled || over) return
+        if (url) {
+          over = true
+          setDiscovered({ status: 'ready', url })
+        } else failed('No C123 Server found. Use ?server=host:port')
+      },
+      () => failed(null) // a failed discovery stays on its screen and tries again
+    )
     return () => {
       cancelled = true
+      timers.forEach((t) => clock.clearTimeout(t))
     }
-  }, [server])
+  }, [server, clock, failures])
 
   return server ? { status: 'ready', url: normalizeServerUrl(server) } : discovered
 }
