@@ -47,7 +47,7 @@ function eventRoutes(): Record<string, Route> {
 
 type FakeSocket = { url: string; on: SocketHandlers; closed: boolean }
 
-function setup(routes: Record<string, Route> = eventRoutes()) {
+function setup(routes: Record<string, Route> = eventRoutes(), hangOn: (path: string) => boolean = () => false) {
   const clock = createFakeClock(Date.parse('2026-09-15T10:00:00.000Z'))
   const log: string[] = []
   const sockets: FakeSocket[] = []
@@ -57,6 +57,7 @@ function setup(routes: Record<string, Route> = eventRoutes()) {
   const fetch: FetchLike = (url) => {
     const path = url.slice(SERVER.length)
     log.push(`GET ${path}`)
+    if (hangOn(path)) return new Promise(() => {}) // a read the server never answers
     const route = routes[path]
     if (!route) return Promise.reject(new Error(`unexpected request ${path}`))
     return Promise.resolve({ status: route.status, json: () => Promise.resolve(structuredClone(route.body)) })
@@ -258,6 +259,33 @@ describe('transport: reconnection', () => {
 
     first.on.message(JSON.stringify(className(40, 'ghost')))
     expect(t.states).toHaveLength(count)
+  })
+})
+
+describe('transport: a hydration read that never answers (c123-scoreboard#208)', () => {
+  // The server sends heartbeats meanwhile, so the liveness watch (§7.2) stays armed and cannot end the wait.
+  const hang = (path: string) => path === '/api/classes/K1M/standings'
+
+  async function beatFor(t: ReturnType<typeof setup>, ms: number, from: number) {
+    for (let at = 0; at < ms; at += 5_000) {
+      t.clock.advance(5_000)
+      t.send({ seq: from + at / 5_000, type: 'sources.updated' })
+      await settle()
+    }
+  }
+
+  it('leaves connecting: the stream is dropped and a new handshake is scheduled', async () => {
+    const t = setup(eventRoutes(), hang)
+    t.socket().on.open()
+    await settle()
+    expect(t.sockets).toHaveLength(1)
+
+    await beatFor(t, 10_000, 100) // heartbeats keep arriving; the read is silent
+    expect(t.sockets[0].closed).toBe(true)
+    expect(t.statuses[t.statuses.length - 1]).toBe('connecting')
+
+    t.clock.advance(RECONNECT_DELAY_MS)
+    expect(t.sockets).toHaveLength(2)
   })
 })
 
