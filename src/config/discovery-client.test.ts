@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import {
+  normalizeServerUrl,
   getClientIdFromUrl,
   getStoredClientId,
   saveClientId,
@@ -254,5 +255,65 @@ describe('clientId functions', () => {
       // But stored value is still there
       expect(getStoredClientId()).toBe('stored-id')
     })
+  })
+})
+
+describe('normalizeServerUrl', () => {
+  const stubLocation = (href: string) => {
+    const url = new URL(href)
+    Object.defineProperty(window, 'location', {
+      value: { ...originalLocation, protocol: url.protocol, search: '' },
+      writable: true,
+    })
+  }
+
+  afterEach(() => {
+    Object.defineProperty(window, 'location', {
+      value: originalLocation,
+      writable: true,
+    })
+  })
+
+  it('does not append the default port to an https URL', () => {
+    expect(normalizeServerUrl('https://c123-server.timing')).toBe(
+      'https://c123-server.timing'
+    )
+  })
+
+  it('keeps an explicit port on an https URL', () => {
+    expect(normalizeServerUrl('https://server.example.com:8443')).toBe(
+      'https://server.example.com:8443'
+    )
+  })
+
+  it('makes a bare host https on an HTTPS page, without the default port', () => {
+    stubLocation('https://c123-server.timing/')
+    expect(normalizeServerUrl('other-server.timing')).toBe(
+      'https://other-server.timing'
+    )
+    expect(normalizeServerUrl('other-server.timing', 9999)).toBe(
+      'https://other-server.timing'
+    )
+  })
+
+  it('keeps an explicit port on a bare host on an HTTPS page', () => {
+    stubLocation('https://c123-server.timing/')
+    expect(normalizeServerUrl('other-server.timing:8443')).toBe(
+      'https://other-server.timing:8443'
+    )
+  })
+
+  it('normalises a bare host on an http page as before', () => {
+    stubLocation('http://192.168.1.50:8080/')
+    expect(normalizeServerUrl('192.168.1.60')).toBe('http://192.168.1.60:27123')
+    expect(normalizeServerUrl('192.168.1.60:8080')).toBe(
+      'http://192.168.1.60:8080'
+    )
+  })
+
+  it('adds the default port to an http URL without one, keeping the path', () => {
+    expect(normalizeServerUrl('http://192.168.1.50/api')).toBe(
+      'http://192.168.1.50:27123/api'
+    )
   })
 })
