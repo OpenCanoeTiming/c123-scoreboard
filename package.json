@@ -15,7 +15,7 @@
     "check:race": "node scripts/race-check.mjs"
   },
   "dependencies": {
-    "@opencanoetiming/c123-contract": "0.2.0",
+    "@opencanoetiming/c123-contract": "0.6.0",
     "react": "19.3.0",
     "react-dom": "19.3.0"
   },

@@ -5,7 +5,7 @@
     "reason": "Hand-authored from CONTRACTS §2.6 (a mark removes the run from the ranking) and §7.1 (a finisher stays listed, with status finished or a mark, until upstream closes the run; how long it is displayed is the client's policy): one slalom Phase. An athlete on course is given DNF and stays in upstream's list until the run closes 20 s later. Evidence for the scoreboard's departing row (c123-scoreboard#162) only; it says nothing about how the domain layer derives these values."
   },
   "domainLayerVersion": {
-    "contract": "0.2.0"
+    "contract": "0.6.0"
   },
   "asOfSeq": 0,
   "steps": [

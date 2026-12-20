@@ -5,7 +5,7 @@
     "reason": "Hand-authored from CONTRACTS §7.1/§7.2 shapes: one slalom Phase with two placed results; a third athlete starts, runs and finishes, and the Standing re-ranks. Evidence for the scoreboard's delta application and its tier-3 harness only; it says nothing about how the domain layer derives these values."
   },
   "domainLayerVersion": {
-    "contract": "0.2.0"
+    "contract": "0.6.0"
   },
   "asOfSeq": 0,
   "steps": [

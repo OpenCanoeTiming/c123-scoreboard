@@ -5,7 +5,7 @@
     "reason": "Hand-authored from CONTRACTS §7.2 (phase.deleted) and the §9.10 example: of a scheduled pair the second run is deleted upstream, so its Phase goes with its Attempts and every Standing naming it (its own and the pair), and the first run's pair follows with siblingPhaseId null; Class, Entries and Courses stay. Evidence for the scoreboard's store only; it says nothing about how the domain layer decides a removal."
   },
   "domainLayerVersion": {
-    "contract": "0.2.0"
+    "contract": "0.6.0"
   },
   "asOfSeq": 0,
   "steps": [

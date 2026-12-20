@@ -5,7 +5,7 @@
     "reason": "Hand-authored from CONTRACTS §2.4, §2.6 and §5: a single-run Phase with a format token the board does not list, an opaque phaseId, a placed untimed row (result null), unplaced DNS and DNF rows after the placed ones in their delivered order, and a provisional result; then a timed row turns DSQ and a result is retracted (fields not-yet, the entry out of the Standing). Evidence for the scoreboard's view-model only; it says nothing about how the domain layer derives these values."
   },
   "domainLayerVersion": {
-    "contract": "0.2.0"
+    "contract": "0.6.0"
   },
   "asOfSeq": 0,
   "steps": [

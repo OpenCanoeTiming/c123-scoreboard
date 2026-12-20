@@ -5,7 +5,7 @@
     "reason": "Hand-authored from CONTRACTS section 7.1 and 7.2 (on-course set; no current race from the server) and CLIENT-OBLIGATIONS L73 for the scoreboard's Phase choice: two classes with one run each. The C1W athlete finishes and leaves the set; one second later the first K1M athlete goes on course. Within the board's grace period the counted set holds a finisher of C1W and a starter of K1M, two Phases, with the C1W Standing the most recently changed one. Evidence for the Phase of the first Attempt the board counts on course; it says nothing about how the domain layer derives these values (c123-scoreboard#201)."
   },
   "domainLayerVersion": {
-    "contract": "0.2.0"
+    "contract": "0.6.0"
   },
   "asOfSeq": 0,
   "steps": [

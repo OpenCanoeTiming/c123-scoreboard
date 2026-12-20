@@ -5,7 +5,7 @@
     "reason": "Hand-authored from CONTRACTS §2.6 and §4 INV-2d (a stale finish contradicted by the on-course stream: status back to on-course, outcome running, placement not-yet) and c123-server#309 (upstream announces a finish, the Standing makes the athlete the leader, and the finish is withdrawn; the board shows both as stated): one slalom Phase. An athlete gets a false finish, leads the Standing, is listed running again three seconds later and leaves the Standing, then finishes for real. Evidence for the scoreboard's finish display (c123-scoreboard#162) only; it says nothing about how the domain layer derives these values."
   },
   "domainLayerVersion": {
-    "contract": "0.2.0"
+    "contract": "0.6.0"
   },
   "asOfSeq": 0,
   "steps": [

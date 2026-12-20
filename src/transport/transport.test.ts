@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import type { WsMessage } from '@opencanoetiming/c123-contract'
+import errorSchema from '@opencanoetiming/c123-contract/schemas/error.schema.json'
 import { createFakeClock } from '../clock/fakeClock'
 import type { StoreState } from '../store/store'
 import {
+  ERROR_CODES,
+  errorCode,
   RECONNECT_DELAY_MS,
   startTransport,
   type FetchLike,
@@ -411,5 +414,131 @@ describe('transport: event.changed naming another eventId (§7.2)', () => {
     expect(t.last().event?.eventId).toBe('E2')
     expect(Object.keys(t.last().attempts)).toEqual(['C1W_BR1_5:3'])
     expect(t.statuses[t.statuses.length - 1]).toBe('live')
+  })
+})
+
+describe('transport: an unusable frame or hydration body ends the connection (c123-scoreboard#215)', () => {
+  async function live() {
+    const t = setup()
+    t.socket().on.open()
+    await settle()
+    expect(t.statuses[t.statuses.length - 1]).toBe('live')
+    return t
+  }
+
+  async function expectReconnects(t: Awaited<ReturnType<typeof live>>, statesBefore: number) {
+    expect(t.statuses[t.statuses.length - 1]).toBe('stale')
+    expect(t.states).toHaveLength(statesBefore)
+    expect(t.sockets[0].closed).toBe(true)
+    t.clock.advance(RECONNECT_DELAY_MS)
+    expect(t.sockets).toHaveLength(2)
+    t.socket().on.open()
+    await settle()
+    expect(t.statuses[t.statuses.length - 1]).toBe('live')
+    expect(t.states.length).toBe(statesBefore + 1)
+  }
+
+  it('a non-JSON frame after hydration: stale, nothing delivered, a new handshake', async () => {
+    const t = await live()
+    const before = t.states.length
+    expect(() => t.socket().on.message('not json')).not.toThrow()
+    await expectReconnects(t, before)
+  })
+
+  it('a frame that is not an object or has no valid type or seq ends the connection', async () => {
+    for (const frame of ['[]', 'null', '7', '{"seq":1}', '{"type":3,"seq":1}', '{"type":"x","seq":-1}', '{"type":"x","seq":1.5}', '{"type":"x","seq":"1"}']) {
+      const t = await live()
+      const before = t.states.length
+      t.socket().on.message(frame)
+      await expectReconnects(t, before)
+    }
+  })
+
+  it('a frame without seq during the handshake starts the handshake again, buffering nothing', async () => {
+    const t = setup()
+    t.socket().on.open() // reads pending: still buffering
+    t.send({ type: 'attempt.updated' })
+    expect(t.sockets[0].closed).toBe(true)
+    expect(t.statuses[t.statuses.length - 1]).toBe('connecting')
+    await settle()
+    expect(t.states).toHaveLength(0) // the abandoned read hydrates nothing
+    t.clock.advance(RECONNECT_DELAY_MS)
+    expect(t.sockets).toHaveLength(2)
+    t.socket().on.open()
+    await settle()
+    expect(t.statuses[t.statuses.length - 1]).toBe('live')
+  })
+
+  it('a frame whose apply throws ends the connection like a non-JSON frame', async () => {
+    const t = await live()
+    const before = t.states.length
+    expect(() => t.send({ seq: 30, type: 'standing.updated' })).not.toThrow()
+    await expectReconnects(t, before)
+  })
+
+  it('a hydration body that breaks hydrate repeats the handshake', async () => {
+    const routes = eventRoutes()
+    routes['/api/events/current'] = { status: 200, body: {} }
+    const t = setup(routes)
+    t.socket().on.open()
+    await settle()
+    expect(t.statuses[t.statuses.length - 1]).toBe('connecting')
+    expect(t.sockets[0].closed).toBe(true)
+
+    routes['/api/events/current'] = eventRoutes()['/api/events/current']
+    t.clock.advance(RECONNECT_DELAY_MS)
+    expect(t.sockets).toHaveLength(2)
+    t.socket().on.open()
+    await settle()
+    expect(t.statuses[t.statuses.length - 1]).toBe('live')
+  })
+
+  it('a buffered frame whose replay throws repeats the handshake', async () => {
+    const t = setup()
+    t.socket().on.open() // reads pending: still buffering
+    t.send({ seq: 99, type: 'standing.updated' }) // above asOfSeq, so it is replayed at hydration
+    await settle()
+    expect(t.statuses[t.statuses.length - 1]).toBe('connecting')
+    expect(t.states).toHaveLength(0)
+    expect(t.sockets[0].closed).toBe(true)
+    t.clock.advance(RECONNECT_DELAY_MS)
+    expect(t.sockets).toHaveLength(2)
+    t.socket().on.open()
+    await settle()
+    expect(t.statuses[t.statuses.length - 1]).toBe('live')
+  })
+
+  it('a hydration body without a numeric asOfSeq repeats the handshake', async () => {
+    const routes = eventRoutes()
+    routes['/api/oncourse'] = { status: 200, body: { attempts: [] } }
+    const t = setup(routes)
+    t.socket().on.open()
+    await settle()
+    expect(t.states).toHaveLength(0)
+    expect(t.statuses[t.statuses.length - 1]).toBe('connecting')
+    t.clock.advance(RECONNECT_DELAY_MS)
+    expect(t.sockets).toHaveLength(2)
+  })
+
+  it('a frame of a type the store does not know changes nothing and does not reconnect', async () => {
+    const t = await live()
+    t.send({ seq: 40, type: 'x.updated' })
+    expect(t.sockets).toHaveLength(1)
+    expect(t.sockets[0].closed).toBe(false)
+    expect(t.statuses[t.statuses.length - 1]).toBe('live')
+  })
+})
+
+describe('transport: error codes', () => {
+  const schemaCodes = (errorSchema as { properties: { error: { properties: { code: { enum: string[] } } } } }).properties.error.properties.code.enum
+
+  it('holds the schema list: every code of error.schema.json is read as that code', () => {
+    expect([...ERROR_CODES].sort()).toEqual([...schemaCodes].sort())
+    for (const code of schemaCodes) expect(errorCode({ error: { code, message: '' } })).toBe(code)
+  })
+
+  it('reads a code outside the list as none', () => {
+    expect(errorCode({ error: { code: 'no-such-code', message: '' } })).toBeUndefined()
+    expect(errorCode(null)).toBeUndefined()
   })
 })

@@ -5,7 +5,7 @@
     "reason": "Hand-authored from CONTRACTS §2.6 (gates position-correct, null not judged), §7.1 (a finisher stays in the on-course set until upstream closes the run, a venue setting no client may assume; how long a finisher is displayed is the client's policy) and §7.2: two classes with one run each. An athlete of K1M runs with gate penalties, finishes, the K1M Standing re-ranks, upstream closes the run one second after the finish, and a C1W Standing changes two seconds after it. Evidence for the scoreboard's finish display lifetimes (c123-scoreboard#162) only; it says nothing about how the domain layer derives these values."
   },
   "domainLayerVersion": {
-    "contract": "0.2.0"
+    "contract": "0.6.0"
   },
   "asOfSeq": 0,
   "steps": [

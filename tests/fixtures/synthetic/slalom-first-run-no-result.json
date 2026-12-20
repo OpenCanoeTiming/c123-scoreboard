@@ -5,7 +5,7 @@
     "reason": "Hand-authored from CONTRACTS §2.6 (the Standing lists no row before the first run has a result) and §7.1 (the on-course set lists an athlete from the start line on): one slalom Phase with one athlete, who starts the first run and finishes it 90 s later. Evidence for the scaled ledwall layout between 'nobody has a result yet' and 'the first result' (c123-scoreboard#197) only; it says nothing about how the domain layer derives these values."
   },
   "domainLayerVersion": {
-    "contract": "0.2.0"
+    "contract": "0.6.0"
   },
   "asOfSeq": 0,
   "steps": [

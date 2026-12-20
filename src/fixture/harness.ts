@@ -2,7 +2,7 @@
 // Until the contract package ships a schema for a whole fixture file, the header and step shapes
 // are checked here and an `admitted` block against the package's schema (c123-server#440).
 import { Ajv2020 } from 'ajv/dist/2020.js'
-import type { WsMessage } from '@opencanoetiming/c123-contract'
+import type { WsMessage, WsPayload } from '@opencanoetiming/c123-contract'
 import contractPackage from '@opencanoetiming/c123-contract/package.json'
 import admittedSchema from '@opencanoetiming/c123-contract/schemas/fixture-admitted.schema.json'
 import { createFakeClock, type FakeClock } from '../clock/fakeClock'
@@ -29,12 +29,15 @@ export type Fixture = {
   steps: [HydrationStep, ...DeltaStep[]]
 }
 
-// §4: the delta types a fixture may carry, as the package's WsPayload defines them.
-const DELTA_TYPES: ReadonlySet<WsMessage['type']> = new Set<WsMessage['type']>([
-  'attempt.updated', 'attempt.deleted', 'phase.updated', 'phase.deleted', 'entry.updated', 'class.updated',
-  'course.updated', 'standing.updated', 'oncourse.updated', 'scope.replaced', 'event.changed', 'write.updated',
-  'sources.updated', 'diagnostics.updated', 'check.updated', 'flag.updated',
-])
+// §4: the delta types a fixture may carry. Exhaustive over the package's WsPayload, so the compiler
+// names a delta type a later package adds.
+const DELTA_TYPE_RECORD: Record<WsPayload['type'], true> = {
+  'attempt.updated': true, 'attempt.deleted': true, 'phase.updated': true, 'phase.deleted': true,
+  'entry.updated': true, 'class.updated': true, 'course.updated': true, 'standing.updated': true,
+  'oncourse.updated': true, 'scope.replaced': true, 'event.changed': true, 'write.updated': true,
+  'sources.updated': true, 'diagnostics.updated': true, 'check.updated': true, 'flag.updated': true,
+}
+const DELTA_TYPES: ReadonlySet<string> = new Set(Object.keys(DELTA_TYPE_RECORD))
 
 const validateAdmitted = new Ajv2020({ allErrors: true }).compile(admittedSchema)
 
@@ -77,7 +80,7 @@ export function loadFixture(json: unknown): Fixture {
     if (!isObject(step)) fail(id, `${at} is not an object`)
     if (!isSeq(step.seq)) fail(id, `${at} needs seq`)
     if (!isTime(step.observedAt)) fail(id, `${at} needs observedAt`)
-    if (!DELTA_TYPES.has(step.type as WsMessage['type'])) fail(id, `${at} has type ${String(step.type)}, not a contract delta`)
+    if (!DELTA_TYPES.has(String(step.type))) fail(id, `${at} has type ${String(step.type)}, not a contract delta`)
   })
   return json as unknown as Fixture
 }

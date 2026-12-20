@@ -5,7 +5,7 @@
     "reason": "Hand-authored from CONTRACTS §7.1 (several athletes on course at once, in the server order, the next to pass the finish first) and §1.6: two classes with one run each, the second class has no result yet. An athlete of the first class starts, then an athlete of the second class starts and is next to pass the finish, then the second-class athlete finishes and stays listed. Evidence for the scoreboard featured row under ?category= (c123-scoreboard#182, #170 rows 9 and 10) only; it says nothing about how the domain layer derives these values."
   },
   "domainLayerVersion": {
-    "contract": "0.2.0"
+    "contract": "0.6.0"
   },
   "asOfSeq": 0,
   "steps": [

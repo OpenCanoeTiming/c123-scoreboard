@@ -5,7 +5,7 @@
     "reason": "Hand-authored from CONTRACTS section 7.1/7.2 shapes (same Phase, Entry, Attempt and Standing shapes as slalom-k1m-one-run): one slalom Phase with 24 placed results, enough rows to fill and overflow both layouts and to scroll, and a 25th athlete on course who finishes and joins the Standing. Evidence for the scoreboard layout, scroll and screenshot specs (c123-scoreboard#167), which need a populated board at the hydration step (athlete on course) and at the last step (settled); it says nothing about how the domain layer derives these values."
   },
   "domainLayerVersion": {
-    "contract": "0.2.0"
+    "contract": "0.6.0"
   },
   "asOfSeq": 0,
   "steps": [

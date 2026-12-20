@@ -5,7 +5,7 @@
     "reason": "Hand-authored from CONTRACTS section 7.1 and 7.2 (on-course set), section 2.6 (accruing is outcome.kind running) and CLIENT-OBLIGATIONS L62 and L73 (RULINGS R-28) for the scoreboard's Phase choice: two classes with one run each. The last K1M athlete finishes and the set empties; the C1W Standing changes; then the first C1W athlete is listed in the on-course set while still at the start, so the server's set is not empty though the board counts nobody on course; then the athlete goes on course with the status first and the running time one second later. Evidence for the board's Phase choice and for racing read from outcome.kind; it says nothing about how the domain layer derives these values (c123-scoreboard#201)."
   },
   "domainLayerVersion": {
-    "contract": "0.2.0"
+    "contract": "0.6.0"
   },
   "asOfSeq": 0,
   "steps": [

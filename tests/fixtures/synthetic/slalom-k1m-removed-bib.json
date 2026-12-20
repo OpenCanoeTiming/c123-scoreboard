@@ -5,7 +5,7 @@
     "reason": "Hand-authored from CONTRACTS §7.2 (attempt.deleted) and the §9.8 example: a placed competitor is removed upstream, so their Attempt is deleted and the race's Standing follows without their entry; the Entry stays. Evidence for the scoreboard's store only; it says nothing about how the domain layer decides a removal."
   },
   "domainLayerVersion": {
-    "contract": "0.2.0"
+    "contract": "0.6.0"
   },
   "asOfSeq": 0,
   "steps": [
