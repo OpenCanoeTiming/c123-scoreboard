@@ -255,6 +255,22 @@ export function useLayout(): LayoutConfig {
   return provided ?? own
 }
 
+const INACTIVE_LAYOUT: LayoutConfig = {
+  layoutMode: 'vertical',
+  viewportWidth: 0,
+  viewportHeight: 0,
+  visibleRows: 0,
+  rowHeight: 0,
+  showFooter: true,
+  headerHeight: 0,
+  footerHeight: 0,
+  fontSizeCategory: 'medium',
+  disableScroll: false,
+  displayRows: null,
+  scrollToFinished: true,
+  browseAfterHighlight: false,
+}
+
 const LayoutContext = createContext<LayoutConfig | null>(null)
 
 /** Runs the layout computation once (one resize listener, one URL read, one CSS write) and shares the result. */
@@ -299,19 +315,22 @@ function useComputedLayout(enabled: boolean): LayoutConfig {
   }, [clock, enabled])
 
   // Get URL parameters (memoized)
-  const urlParams = useMemo(() => getLayoutParamsFromURL(), [])
+  const urlParams = useMemo(() => (enabled ? getLayoutParamsFromURL() : null), [enabled])
 
   // Determine layout mode
-  const layoutMode = useMemo(() => {
+  const layoutMode = useMemo((): LayoutMode => {
+    if (!urlParams) return 'vertical' // inactive instance: the value is never read
     // Check URL parameter first
     if (urlParams.type) return urlParams.type
 
     // Auto-detect from viewport
     return detectLayoutMode(viewport.width, viewport.height)
-  }, [viewport.width, viewport.height, urlParams.type])
+  }, [viewport.width, viewport.height, urlParams])
 
   // Calculate layout configuration
   const config = useMemo((): LayoutConfig => {
+    // Inactive instance (under a LayoutProvider): nothing is computed, the shared value is read instead
+    if (!urlParams) return INACTIVE_LAYOUT
     const modeConfig = LAYOUT_CONFIG[layoutMode]
 
     // Calculate available height for results list
@@ -353,7 +372,7 @@ function useComputedLayout(enabled: boolean): LayoutConfig {
       scrollToFinished: urlParams.scrollToFinished,
       browseAfterHighlight: urlParams.browseAfterHighlight,
     }
-  }, [layoutMode, viewport.width, viewport.height, urlParams.disableScroll, urlParams.displayRows, urlParams.scrollToFinished, urlParams.browseAfterHighlight])
+  }, [layoutMode, viewport.width, viewport.height, urlParams])
 
   // Update CSS variables when config changes
   useEffect(() => {
