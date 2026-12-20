@@ -3,17 +3,27 @@ import { renderHook as renderHookBare, act } from '@testing-library/react'
 import { createElement, type ReactNode } from 'react'
 import { ClockProvider } from '@/clock/clockContext'
 import { createFakeClock, type FakeClock } from '@/clock/fakeClock'
-import { useLayout } from '../useLayout'
+import { useLayout, LayoutProvider } from '../useLayout'
 
 
 // Time comes from the injected fake Clock (no global fake timers).
 let clock: FakeClock
+// The same tests run against the bare hook and under the LayoutProvider (#217).
+let underProvider = false
 function renderHook<T, P = undefined>(cb: (props: P) => T, options?: { initialProps?: P }) {
-  const wrapper = ({ children }: { children: ReactNode }) => createElement(ClockProvider, { clock, children })
+  const wrapper = ({ children }: { children: ReactNode }) =>
+    createElement(ClockProvider, {
+      clock,
+      children: underProvider ? createElement(LayoutProvider, null, children) : children,
+    })
   return renderHookBare(cb, { ...options, wrapper })
 }
 
-describe('useLayout', () => {
+describe.each([false, true])('useLayout (under LayoutProvider: %s)', (provided) => {
+  beforeEach(() => {
+    underProvider = provided
+  })
+
   const originalInnerWidth = window.innerWidth
   const originalInnerHeight = window.innerHeight
   const originalLocation = window.location
