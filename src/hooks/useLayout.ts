@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react'
+import { createContext, createElement, useContext, useState, useEffect, useMemo, type ReactNode } from 'react'
 import { useClock } from '@/clock/clockContext'
 
 /**
@@ -249,6 +249,21 @@ function updateCSSVariables(config: LayoutConfig): void {
  * ```
  */
 export function useLayout(): LayoutConfig {
+  const provided = useContext(LayoutContext)
+  // Outside a provider the hook computes its own value; under one it only reads the shared value.
+  const own = useComputedLayout(provided === null)
+  return provided ?? own
+}
+
+const LayoutContext = createContext<LayoutConfig | null>(null)
+
+/** Runs the layout computation once (one resize listener, one URL read, one CSS write) and shares the result. */
+export function LayoutProvider({ children }: { children?: ReactNode }) {
+  const config = useComputedLayout(true)
+  return createElement(LayoutContext.Provider, { value: config }, children)
+}
+
+function useComputedLayout(enabled: boolean): LayoutConfig {
   const clock = useClock()
   const [viewport, setViewport] = useState(() => ({
     width: typeof window !== 'undefined' ? window.innerWidth : 1080,
@@ -257,6 +272,7 @@ export function useLayout(): LayoutConfig {
 
   // Handle resize with debounce
   useEffect(() => {
+    if (!enabled) return
     let timeoutId: number | null = null
 
     const handleResize = () => {
@@ -280,7 +296,7 @@ export function useLayout(): LayoutConfig {
         clock.clearTimeout(timeoutId)
       }
     }
-  }, [clock])
+  }, [clock, enabled])
 
   // Get URL parameters (memoized)
   const urlParams = useMemo(() => getLayoutParamsFromURL(), [])
@@ -341,8 +357,8 @@ export function useLayout(): LayoutConfig {
 
   // Update CSS variables when config changes
   useEffect(() => {
-    updateCSSVariables(config)
-  }, [config])
+    if (enabled) updateCSSVariables(config)
+  }, [config, enabled])
 
   return config
 }
