@@ -493,6 +493,21 @@ describe('transport: an unusable frame or hydration body ends the connection (c1
     expect(t.statuses[t.statuses.length - 1]).toBe('live')
   })
 
+  it('a buffered frame whose replay throws repeats the handshake', async () => {
+    const t = setup()
+    t.socket().on.open() // reads pending: still buffering
+    t.send({ seq: 99, type: 'standing.updated' }) // above asOfSeq, so it is replayed at hydration
+    await settle()
+    expect(t.statuses[t.statuses.length - 1]).toBe('connecting')
+    expect(t.states).toHaveLength(0)
+    expect(t.sockets[0].closed).toBe(true)
+    t.clock.advance(RECONNECT_DELAY_MS)
+    expect(t.sockets).toHaveLength(2)
+    t.socket().on.open()
+    await settle()
+    expect(t.statuses[t.statuses.length - 1]).toBe('live')
+  })
+
   it('a hydration body without a numeric asOfSeq repeats the handshake', async () => {
     const routes = eventRoutes()
     routes['/api/oncourse'] = { status: 200, body: { attempts: [] } }
