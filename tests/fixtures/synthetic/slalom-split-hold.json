@@ -5,7 +5,7 @@
     "reason": "Hand-authored from CONTRACTS §2.6 (running: upstream's own display, whole seconds while running and the split time during a split hold; gates unavailable{not-configured} with the penalty sum still in outcome.penaltySeconds) and DERIVATIONS §4.3: one slalom Phase without a configured course. An athlete on course shows whole seconds, then a split hold in decimals, then whole seconds again, never finishing. Evidence for the scoreboard's featured row (c123-scoreboard#162) only; it says nothing about how the domain layer derives these values."
   },
   "domainLayerVersion": {
-    "contract": "0.2.0"
+    "contract": "0.6.0"
   },
   "asOfSeq": 0,
   "steps": [

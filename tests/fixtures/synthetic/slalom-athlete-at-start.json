@@ -5,7 +5,7 @@
     "reason": "Hand-authored from CONTRACTS §7.1 (the on-course set lists athletes from the start line on, so an athlete with status at-start is a member of the set although no time runs) and §2.6 (at-start is a lifecycle state, not a run in progress): two classes with one run each, nobody running, then one athlete of the first class is called to the start, then starts. Evidence for the scoreboard featured row and Phase choice (c123-scoreboard#182, #170 rows 9 and 10) only; it says nothing about how the domain layer derives these values."
   },
   "domainLayerVersion": {
-    "contract": "0.2.0"
+    "contract": "0.6.0"
   },
   "asOfSeq": 0,
   "steps": [

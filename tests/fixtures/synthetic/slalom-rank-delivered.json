@@ -5,7 +5,7 @@
     "reason": "Hand-authored from CONTRACTS section 5 (Standing rank as delivered) and CLIENT-OBLIGATIONS L41 and L86 for the scoreboard's rank rule: one class with one Standing whose delivered ranks differ from the positions: a tie for first (two rows rank 1), a gap after it (rank 3 in the third position, none in the second), and a timed row the server delivered without a rank. Nobody on course. Evidence that the board shows the rank as delivered, never the position and never a computed one; it says nothing about how the domain layer derives these values (c123-scoreboard#201)."
   },
   "domainLayerVersion": {
-    "contract": "0.2.0"
+    "contract": "0.6.0"
   },
   "asOfSeq": 0,
   "steps": [

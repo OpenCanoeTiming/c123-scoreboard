@@ -5,7 +5,7 @@
     "reason": "Hand-authored from CONTRACTS §7.1 and §7.2 (no current race from the server; on-course set and Standing.asOf) for c123-scoreboard#192 (RULINGS R-28; CLIENT-OBLIGATIONS L73): two classes with one run each. The last athlete of K1M starts and finishes, then the C1W Standing changes with nobody on course; the first C1W athlete starts and finishes, then the K1M Standing changes with nobody on course; then the C1W Phase is deleted. Evidence for the scoreboard's Phase choice only; it says nothing about how the domain layer derives these values."
   },
   "domainLayerVersion": {
-    "contract": "0.2.0"
+    "contract": "0.6.0"
   },
   "asOfSeq": 0,
   "steps": [

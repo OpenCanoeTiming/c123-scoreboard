@@ -5,7 +5,7 @@
     "reason": "Hand-authored from CONTRACTS §7.1 and §7.2 (no current race from the server; on-course set and Standing.asOf) and §1.6 (an Attempt whose Phase is not held yet): two classes with one run each. Nobody on course, then an athlete of the other class starts, an athlete of a Phase not held yet joins the on-course set, the first finishes and their Standing changes, and their Phase is deleted. Evidence for the scoreboard's Phase choice only; it says nothing about how the domain layer derives these values."
   },
   "domainLayerVersion": {
-    "contract": "0.2.0"
+    "contract": "0.6.0"
   },
   "asOfSeq": 0,
   "steps": [

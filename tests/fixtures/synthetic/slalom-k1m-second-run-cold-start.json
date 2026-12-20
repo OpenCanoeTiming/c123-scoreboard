@@ -5,7 +5,7 @@
     "reason": "Hand-authored from CONTRACTS §2.4 and §5 (a pair standing exists once the second Phase's pair.siblingPhaseId is known; before that the combined placement is on the Attempts and the phase standing): a second run held alone with siblingPhaseId null, then its first run arrives, the sibling is named and the pair Standing is published. Evidence for the scoreboard's view-model only; it says nothing about how the domain layer derives these values."
   },
   "domainLayerVersion": {
-    "contract": "0.2.0"
+    "contract": "0.6.0"
   },
   "asOfSeq": 0,
   "steps": [

@@ -49,8 +49,18 @@ export const browserSocket: OpenSocket = (url, on) => {
 
 type Snapshot = { responses: Record<string, unknown>; asOfSeq: number }
 
-function errorCode(body: unknown): string | undefined {
-  return (body as Partial<ErrorEnvelope> | null)?.error?.code
+/** The `code` values of the package's `error.schema.json` (held equal to it by a test). */
+export const ERROR_CODES: ReadonlySet<string> = new Set([
+  'event-not-found', 'class-not-found', 'course-not-found', 'phase-not-found', 'attempt-not-found',
+  'write-not-found', 'flag-not-found', 'image-not-found', 'write-not-possible', 'validation-failed',
+  'vendor-payload-rejected', 'unauthorized', 'forbidden', 'rate-limited', 'source-unavailable',
+  'payload-too-large', 'internal-error',
+])
+
+/** `error.code` when it is a code of the contract; anything else reads as no code. */
+export function errorCode(body: unknown): string | undefined {
+  const code = (body as Partial<ErrorEnvelope> | null)?.error?.code
+  return typeof code === 'string' && ERROR_CODES.has(code) ? code : undefined
 }
 
 /** Step 3 of §1.6: every §7.1 body the board needs, keyed by its GET path, and the smallest `asOfSeq`. */
@@ -104,7 +114,14 @@ async function readSnapshot(base: string, fetch: FetchLike, clock: Clock): Promi
   }
   responses['/api/oncourse'] = ok('/api/oncourse', oncourse)
 
-  const asOfSeq = Math.min(...Object.values(responses).map((b) => (b as { asOfSeq: number }).asOfSeq))
+  const seqs = Object.entries(responses).map(([path, b]) => {
+    const seq = (b as { asOfSeq?: unknown } | null)?.asOfSeq
+    if (typeof b !== 'object' || b === null || typeof seq !== 'number' || !Number.isFinite(seq)) {
+      throw new Error(`GET ${path}: body without a numeric asOfSeq`)
+    }
+    return seq
+  })
+  const asOfSeq = Math.min(...seqs)
   return { responses, asOfSeq }
 }
 
@@ -146,6 +163,12 @@ export function startTransport(o: TransportOptions): () => void {
     }, RECONNECT_DELAY_MS)
   }
 
+  // A frame the board cannot use ends the connection like a close does; the frame's content is never logged.
+  const unusable = (reason: string, type?: string, seq?: number) => {
+    console.warn(`transport: unusable frame (${reason})${type !== undefined ? ` type=${type}` : ''}${seq !== undefined ? ` seq=${seq}` : ''}; repeating the handshake`)
+    failed()
+  }
+
   const armLiveness = () => {
     if (liveness !== null) o.clock.clearTimeout(liveness)
     liveness = o.clock.setTimeout(() => {
@@ -168,9 +191,16 @@ export function startTransport(o: TransportOptions): () => void {
         readSnapshot(base, o.fetch, o.clock).then(
           ({ responses, asOfSeq }) => {
             if (!current() || !buffer) return
-            let state = hydrate(responses, asOfSeq)
-            for (const seq of [...buffer.keys()].sort((a, b) => a - b)) {
-              if (seq > asOfSeq) state = applyMessage(state, buffer.get(seq)!) // §1.6 step 4
+            let state: StoreState
+            try {
+              state = hydrate(responses, asOfSeq)
+              for (const seq of [...buffer.keys()].sort((a, b) => a - b)) {
+                if (seq > asOfSeq) state = applyMessage(state, buffer.get(seq)!) // §1.6 step 4
+              }
+            } catch (e) {
+              console.warn(`transport: hydration unusable (${e instanceof Error ? e.name : 'error'}); repeating the handshake`)
+              failed()
+              return
             }
             buffer = null
             held = state
@@ -185,13 +215,27 @@ export function startTransport(o: TransportOptions): () => void {
       message(data) {
         if (!current()) return
         armLiveness()
-        const msg = JSON.parse(data) as WsMessage
+        let parsed: unknown
+        try {
+          parsed = JSON.parse(data)
+        } catch {
+          return unusable('not JSON')
+        }
+        const f = parsed as { type?: unknown; seq?: unknown } | null
+        if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return unusable('not an object')
+        if (typeof f!.type !== 'string') return unusable('no type')
+        if (typeof f!.seq !== 'number' || !Number.isInteger(f!.seq) || f!.seq < 0) return unusable('no valid seq', f!.type)
+        const msg = parsed as WsMessage
         if (msg.type === 'diagnostics.updated') return // admin audience only (§7.2)
         if (buffer) {
           buffer.set(msg.seq, msg)
           return
         }
-        held = applyMessage(held!, msg)
+        try {
+          held = applyMessage(held!, msg)
+        } catch {
+          return unusable('apply threw', msg.type, msg.seq)
+        }
         o.onState(held)
         if (held.rehydrationNeeded) {
           // another event (§7.2): the store dropped everything; repeat the whole handshake

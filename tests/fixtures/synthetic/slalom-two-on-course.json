@@ -5,7 +5,7 @@
     "reason": "Hand-authored from CONTRACTS §7.1 (the on-course set in courseOrder, 1 closest to the finish; several at once; a finisher stays listed until upstream closes the run) and §7.2: one slalom Phase. Two athletes are on course; the later starter passes the earlier one, the server reorders the set, the later starter finishes first and stays listed while the earlier one runs on. Evidence for the scoreboard's featured row and finish display (c123-scoreboard#162) only; it says nothing about how the domain layer derives these values."
   },
   "domainLayerVersion": {
-    "contract": "0.2.0"
+    "contract": "0.6.0"
   },
   "asOfSeq": 0,
   "steps": [

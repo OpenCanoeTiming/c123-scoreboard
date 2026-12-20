@@ -5,7 +5,7 @@
     "reason": "Hand-authored from CONTRACTS §2.4, §2.6 and §5 (pair standing, pairTotal, countingRun, a second-run mark describing run 2 only): a best-of-two pair with opaque phaseIds, run 1 complete, run 2 in progress with one athlete on course, one finished under review and one DNS in run 2; the athlete on course finishes and the pair Standing is re-ranked. Evidence for the scoreboard's view-model only; it says nothing about how the domain layer derives these values."
   },
   "domainLayerVersion": {
-    "contract": "0.2.0"
+    "contract": "0.6.0"
   },
   "asOfSeq": 0,
   "steps": [

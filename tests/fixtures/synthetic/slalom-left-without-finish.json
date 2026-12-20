@@ -5,7 +5,7 @@
     "reason": "Hand-authored from CONTRACTS §2.6 (left without a finish: an observed removal, outcome pending, never inferred as DNF; the mark follows) and §7.1 (an Attempt that leaves the set with no finish recorded becomes left-without-finish): one slalom Phase. An athlete on course leaves upstream's list without a finish; later the DNF mark arrives and the Standing shows it. Evidence for the scoreboard's on-course row (c123-scoreboard#162) only; it says nothing about how the domain layer derives these values."
   },
   "domainLayerVersion": {
-    "contract": "0.2.0"
+    "contract": "0.6.0"
   },
   "asOfSeq": 0,
   "steps": [

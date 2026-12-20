@@ -5,7 +5,7 @@
     "reason": "Hand-authored from CONTRACTS §2.6 (run generation: on increment every run-scoped field becomes not-yet, the old result is not shown, the run is raced again) and ADR-013: one slalom Phase. An athlete finishes and is placed; upstream closes the run; the operator grants a re-run, the result leaves the Standing, and the athlete starts and finishes again. Evidence for the scoreboard's on-course row and finish display (c123-scoreboard#162) only; it says nothing about how the domain layer derives these values."
   },
   "domainLayerVersion": {
-    "contract": "0.2.0"
+    "contract": "0.6.0"
   },
   "asOfSeq": 0,
   "steps": [
