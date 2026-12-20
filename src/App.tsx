@@ -1,5 +1,5 @@
 import { useMemo, useState, useEffect } from 'react'
-import { useLayout } from '@/hooks/useLayout'
+import { useLayout, LayoutProvider } from '@/hooks/useLayout'
 import { useAssets } from '@/hooks/useAssets'
 import { discoverC123Server, normalizeServerUrl } from '@/config/discovery-client'
 import { ScoreboardLayout } from '@/components/Layout'
@@ -236,7 +236,9 @@ function FixtureApp({ id, category, customTitle }: { id: string; category: strin
 function App() {
   return (
     <ClockProvider clock={productionClock}>
-      <AppRoot />
+      <LayoutProvider>
+        <AppRoot />
+      </LayoutProvider>
     </ClockProvider>
   )
 }

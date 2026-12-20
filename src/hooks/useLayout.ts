@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react'
+import { createContext, createElement, useContext, useState, useEffect, useMemo, type ReactNode } from 'react'
 import { useClock } from '@/clock/clockContext'
 
 /**
@@ -249,6 +249,37 @@ function updateCSSVariables(config: LayoutConfig): void {
  * ```
  */
 export function useLayout(): LayoutConfig {
+  const provided = useContext(LayoutContext)
+  // Outside a provider the hook computes its own value; under one it only reads the shared value.
+  const own = useComputedLayout(provided === null)
+  return provided ?? own
+}
+
+const INACTIVE_LAYOUT: LayoutConfig = {
+  layoutMode: 'vertical',
+  viewportWidth: 0,
+  viewportHeight: 0,
+  visibleRows: 0,
+  rowHeight: 0,
+  showFooter: true,
+  headerHeight: 0,
+  footerHeight: 0,
+  fontSizeCategory: 'medium',
+  disableScroll: false,
+  displayRows: null,
+  scrollToFinished: true,
+  browseAfterHighlight: false,
+}
+
+const LayoutContext = createContext<LayoutConfig | null>(null)
+
+/** Runs the layout computation once (one resize listener, one URL read, one CSS write) and shares the result. */
+export function LayoutProvider({ children }: { children?: ReactNode }) {
+  const config = useComputedLayout(true)
+  return createElement(LayoutContext.Provider, { value: config }, children)
+}
+
+function useComputedLayout(enabled: boolean): LayoutConfig {
   const clock = useClock()
   const [viewport, setViewport] = useState(() => ({
     width: typeof window !== 'undefined' ? window.innerWidth : 1080,
@@ -257,6 +288,7 @@ export function useLayout(): LayoutConfig {
 
   // Handle resize with debounce
   useEffect(() => {
+    if (!enabled) return
     let timeoutId: number | null = null
 
     const handleResize = () => {
@@ -280,22 +312,25 @@ export function useLayout(): LayoutConfig {
         clock.clearTimeout(timeoutId)
       }
     }
-  }, [clock])
+  }, [clock, enabled])
 
   // Get URL parameters (memoized)
-  const urlParams = useMemo(() => getLayoutParamsFromURL(), [])
+  const urlParams = useMemo(() => (enabled ? getLayoutParamsFromURL() : null), [enabled])
 
   // Determine layout mode
-  const layoutMode = useMemo(() => {
+  const layoutMode = useMemo((): LayoutMode => {
+    if (!urlParams) return 'vertical' // inactive instance: the value is never read
     // Check URL parameter first
     if (urlParams.type) return urlParams.type
 
     // Auto-detect from viewport
     return detectLayoutMode(viewport.width, viewport.height)
-  }, [viewport.width, viewport.height, urlParams.type])
+  }, [viewport.width, viewport.height, urlParams])
 
   // Calculate layout configuration
   const config = useMemo((): LayoutConfig => {
+    // Inactive instance (under a LayoutProvider): nothing is computed, the shared value is read instead
+    if (!urlParams) return INACTIVE_LAYOUT
     const modeConfig = LAYOUT_CONFIG[layoutMode]
 
     // Calculate available height for results list
@@ -337,12 +372,12 @@ export function useLayout(): LayoutConfig {
       scrollToFinished: urlParams.scrollToFinished,
       browseAfterHighlight: urlParams.browseAfterHighlight,
     }
-  }, [layoutMode, viewport.width, viewport.height, urlParams.disableScroll, urlParams.displayRows, urlParams.scrollToFinished, urlParams.browseAfterHighlight])
+  }, [layoutMode, viewport.width, viewport.height, urlParams])
 
   // Update CSS variables when config changes
   useEffect(() => {
-    updateCSSVariables(config)
-  }, [config])
+    if (enabled) updateCSSVariables(config)
+  }, [config, enabled])
 
   return config
 }
