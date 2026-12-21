@@ -50,7 +50,7 @@ export const DISCOVERY_ATTEMPT_LIMIT_MS = 60_000
 
 /**
  * A board that holds data but has lost its connection drops to `DIM_BRIGHTNESS` once the connection has been stale
- * for `DIM_DELAY_MS` (c123-scoreboard#222), so a frozen board is not taken for a current one. The delay counts from
+ * for `DIM_DELAY_MS`, so a frozen board is not taken for a current one. The delay counts from
  * the stale mark, which itself follows 20 s of silence, so about a minute without data in all; a missed heartbeat or
  * a short Wi-Fi gap does not flicker. Colours stay, nothing is cleared, the return to live is immediate.
  * Whether the brightness is still readable in direct sun is for the rehearsal on the real wall.
