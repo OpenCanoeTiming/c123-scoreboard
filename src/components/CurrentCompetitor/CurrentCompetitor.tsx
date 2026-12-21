@@ -1,6 +1,8 @@
 import styles from './CurrentCompetitor.module.css'
 import type { FeaturedRowView, GatePenaltyView } from '@/view/boardView'
 import { useLayout } from '@/hooks/useLayout'
+import { pulseVariant } from '@/proposal221'
+import '@/styles/proposal221.css'
 
 /**
  * Props for CurrentCompetitor component
@@ -47,6 +49,8 @@ export function CurrentCompetitor({
   }
 
   const isDeparting = competitor.departing
+  const v = pulseVariant()
+  const pulseCls = v && v.featured && competitor.provisional ? ` ${v.cls}` : ''
 
   // Container classes
   const containerClasses = `${styles.container} ${styles[layoutMode]}${!visible ? ` ${styles.hidden}` : ''}${isDeparting ? ` ${styles.departing}` : ''}`
@@ -78,14 +82,14 @@ export function CurrentCompetitor({
 
           {/* Total penalty badge */}
           <div
-            className={`${styles.pen} ${competitor.hasPenalty ? styles.hasPenalty : styles.noPenalty}`}
+            className={`${styles.pen} ${competitor.hasPenalty ? styles.hasPenalty : styles.noPenalty}${pulseCls}`}
           >
             {competitor.penalty}
           </div>
         </div>
 
         {/* Time - yellow color */}
-        <div className={styles.total}>{competitor.time}</div>
+        <div className={styles.total + pulseCls}>{competitor.time}</div>
       </div>
     </div>
   )

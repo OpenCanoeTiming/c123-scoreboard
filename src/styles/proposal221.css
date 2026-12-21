@@ -1,0 +1,12 @@
+/* PROPOSAL #221 (this branch only): a pulse on a value that is not final yet. Period 1.2 s, nothing moves or resizes.
+   Pulse 1: brightness between full and about half. Pulse 2: colour between the value's own colour and the accent.
+   The keyframes leave the start state to the element, so every value pulses from its own colour. */
+@keyframes p221Brightness {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+@keyframes p221Colour {
+  50% { color: var(--color-accent); }
+}
+.p221-1 { animation: p221Brightness 1.2s ease-in-out infinite; }
+.p221-2 { animation: p221Colour 1.2s ease-in-out infinite; }

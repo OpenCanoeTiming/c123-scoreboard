@@ -87,6 +87,8 @@ export interface OnCourseRowView {
 export interface FeaturedRowView extends OnCourseRowView {
   /** The athlete has just finished or left the course */
   departing: boolean
+  /** PROPOSAL #221: the finish time or penalty is not final yet */
+  provisional: boolean
 }
 
 /** Which parts of the board are shown. */
