@@ -18,7 +18,8 @@ import type { TimerHandle } from '@/clock/clock'
 import { ClockProvider, useClock } from '@/clock/clockContext'
 import { browserSocket, type FetchLike } from '@/transport/transport'
 import { browserClientSocket, browserPage, startClientChannel } from '@/config/clientChannel'
-import { DISCOVERY_ATTEMPT_LIMIT_MS, recoveryPauseMs } from '@/view/displayPolicy'
+import { DIM_BRIGHTNESS, DISCOVERY_ATTEMPT_LIMIT_MS, recoveryPauseMs } from '@/view/displayPolicy'
+import { useDimmed } from '@/view/useDimmed'
 import { APP_VERSION } from '@/version'
 import styles from './App.module.css'
 
@@ -71,12 +72,17 @@ export function ScoreboardContent() {
 
   const { layoutMode } = useLayout()
   const assets = useAssets()
+  const dimmed = useDimmed(view.connection)
 
   return (
     <>
-      {/* Connection status overlay */}
+      {/* Connection status overlay; outside the dimmed board so the dot keeps its brightness */}
       <ConnectionStatus connection={view.connection} />
 
+      <div
+        data-board-dimmed={dimmed}
+        style={dimmed ? { filter: `brightness(${DIM_BRIGHTNESS})` } : undefined}
+      >
       <ScoreboardLayout
         header={
           <>
@@ -105,6 +111,7 @@ export function ScoreboardContent() {
           <ResultsList rows={view.rows} visible={visibility.results} scroll={view.resultsScroll} />
         </ErrorBoundary>
       </ScoreboardLayout>
+      </div>
     </>
   )
 }
