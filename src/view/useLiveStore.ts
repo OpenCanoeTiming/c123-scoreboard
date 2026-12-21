@@ -12,7 +12,7 @@ export type LiveStoreOptions = {
   clock: Clock
 }
 
-export type LiveStore = { state: StoreState; connection: ConnectionView }
+export type LiveStore = { state: StoreState; connection: ConnectionView; lastMessageAt: number | null }
 
 /** A stale connection keeps what it holds and shows the reconnecting dot while the handshake repeats. */
 const CONNECTION: Record<TransportStatus, ConnectionView> = {
@@ -25,11 +25,13 @@ const CONNECTION: Record<TransportStatus, ConnectionView> = {
 export function useLiveStore({ serverUrl, fetch, openSocket, clock }: LiveStoreOptions): LiveStore {
   const [state, setState] = useState<StoreState>(emptyStore)
   const [status, setStatus] = useState<TransportStatus>('connecting')
+  // PROPOSAL #222: the board's own receipt of the last message, on its own clock
+  const [lastMessageAt, setLastMessageAt] = useState<number | null>(null)
 
   useEffect(
-    () => startTransport({ serverUrl, fetch, openSocket, clock, onState: setState, onStatus: setStatus }),
+    () => startTransport({ serverUrl, fetch, openSocket, clock, onState: (st) => { setLastMessageAt(clock.now()); setState(st) }, onStatus: setStatus }),
     [serverUrl, fetch, openSocket, clock]
   )
 
-  return { state, connection: CONNECTION[status] }
+  return { state, connection: CONNECTION[status], lastMessageAt }
 }

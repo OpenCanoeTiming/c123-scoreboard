@@ -20,6 +20,7 @@ import { browserSocket, type FetchLike } from '@/transport/transport'
 import { browserClientSocket, browserPage, startClientChannel } from '@/config/clientChannel'
 import { DISCOVERY_ATTEMPT_LIMIT_MS, recoveryPauseMs } from '@/view/displayPolicy'
 import { APP_VERSION } from '@/version'
+import { boardStyle, readVariant, StaleLine, useDimmed } from '@/proposal/dim'
 import styles from './App.module.css'
 
 /**
@@ -71,12 +72,24 @@ export function ScoreboardContent() {
 
   const { layoutMode } = useLayout()
   const assets = useAssets()
+  const variant = readVariant()
+  const dimmed = useDimmed(view.connection)
 
   return (
     <>
       {/* Connection status overlay */}
-      <ConnectionStatus connection={view.connection} />
+      <div
+        style={
+          variant === 'b' && view.connection === 'reconnecting'
+            ? { position: 'fixed', top: 0, right: 0, transform: 'scale(4)', transformOrigin: 'top right', zIndex: 1000 }
+            : undefined
+        }
+      >
+        <ConnectionStatus connection={view.connection} />
+      </div>
+      {variant === 'c' && dimmed && <StaleLine />}
 
+      <div style={boardStyle(variant, dimmed)}>
       <ScoreboardLayout
         header={
           <>
@@ -105,6 +118,7 @@ export function ScoreboardContent() {
           <ResultsList rows={view.rows} visible={visibility.results} scroll={view.resultsScroll} />
         </ErrorBoundary>
       </ScoreboardLayout>
+      </div>
     </>
   )
 }

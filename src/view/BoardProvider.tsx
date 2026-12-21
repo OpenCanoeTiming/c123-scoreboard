@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { Clock } from '../clock/clock'
 import type { StoreState } from '../store/store'
 import type { ConnectionView } from './boardView'
@@ -71,6 +71,9 @@ export function BoardProvider({
   return <BoardViewContext.Provider value={view}>{children}</BoardViewContext.Provider>
 }
 
+/** PROPOSAL #222: when the board last received a message (its own clock); null before the first. */
+export const LastMessageContext = createContext<number | null>(null)
+
 type LiveBoardProviderProps = LiveStoreOptions & Omit<BoardProviderProps, 'store' | 'connection'>
 
 /**
@@ -79,5 +82,9 @@ type LiveBoardProviderProps = LiveStoreOptions & Omit<BoardProviderProps, 'store
  */
 export function LiveBoardProvider({ serverUrl, fetch, openSocket, clock, ...board }: LiveBoardProviderProps) {
   const live = useLiveStore({ serverUrl, fetch, openSocket, clock })
-  return <BoardProvider store={live.state} clock={clock} connection={live.connection} {...board} />
+  return (
+    <LastMessageContext.Provider value={live.lastMessageAt}>
+      <BoardProvider store={live.state} clock={clock} connection={live.connection} {...board} />
+    </LastMessageContext.Provider>
+  )
 }
