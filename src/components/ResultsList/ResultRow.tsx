@@ -114,12 +114,43 @@ function RunTimeCell({
  * />
  * ```
  */
+/** PROPOSAL #213 only: `?variant=a|b|c` picks where the Q mark sits; without it the board is today's. */
+function qVariant(): 'a' | 'b' | 'c' | null {
+  const v = new URLSearchParams(window.location.search).get('variant')
+  return v === 'a' || v === 'b' || v === 'c' ? v : null
+}
+
+function RankCells({ row, variant }: { row: ResultRowView; variant: 'a' | 'b' | 'c' | null }) {
+  const q = row.qualified === true
+  return (
+    <>
+      <div className={`${styles.rank} ${variant === 'c' && q ? styles.qRankBox : ''}`} data-qualified={q || undefined}>
+        {row.rank}
+      </div>
+      {variant === 'a' && <div className={styles.qSlot}>{q && <span className={styles.qBadge}>Q</span>}</div>}
+    </>
+  )
+}
+
+function NameCell({ row, variant }: { row: ResultRowView; variant: 'a' | 'b' | 'c' | null }) {
+  if (variant === 'b') {
+    return (
+      <div className={`${styles.name} ${styles.qNameFlex}`}>
+        <span className={styles.qNameText}>{row.name}</span>
+        {row.qualified === true && <span className={styles.qBadge}>Q</span>}
+      </div>
+    )
+  }
+  return <div className={styles.name}>{row.name}</div>
+}
+
 export const ResultRow = forwardRef<HTMLDivElement, ResultRowProps>(
   function ResultRow(
     { row, isHighlighted = false, showPenalty = true, showBehind = true, layoutMode = 'vertical' },
     ref
   ) {
     const cell = row.result
+    const variant = qVariant()
     const showAsInvalid = cell.kind !== 'time'
 
     // Both runs of a best-run race are shown on vertical only
@@ -133,14 +164,15 @@ export const ResultRow = forwardRef<HTMLDivElement, ResultRowProps>(
       rowClasses += showPenalty ? ` ${styles.ledwall}` : ` ${styles.ledwallNoPenalty}`
     }
     if (showBR2Columns) rowClasses += ` ${styles.br2Row}`
+    if (variant === 'a') rowClasses += ` ${styles.qa}`
 
     // For BR2 with merged data on vertical, show two run columns
     if (showBR2Columns && row.runs) {
       return (
         <div ref={ref} className={rowClasses} data-bib={row.bib}>
-          <div className={styles.rank}>{row.rank}</div>
+          <RankCells row={row} variant={variant} />
           <div className={styles.bib}>{row.bib}</div>
-          <div className={styles.name}>{row.name}</div>
+          <NameCell row={row} variant={variant} />
           <RunTimeCell cell={row.runs.first} isBetter={row.runs.better === 1} />
           <RunTimeCell cell={row.runs.second} isBetter={row.runs.better === 2} />
           {showBehind && (
@@ -158,12 +190,13 @@ export const ResultRow = forwardRef<HTMLDivElement, ResultRowProps>(
       let singleRunClasses = styles.row
       if (isHighlighted) singleRunClasses += ` ${styles.highlighted}`
       singleRunClasses += ` ${styles.singleRunVertical}`
+      if (variant === 'a') singleRunClasses += ` ${styles.qa}`
 
       return (
         <div ref={ref} className={singleRunClasses} data-bib={row.bib}>
-          <div className={styles.rank}>{row.rank}</div>
+          <RankCells row={row} variant={variant} />
           <div className={styles.bib}>{row.bib}</div>
-          <div className={styles.name}>{row.name}</div>
+          <NameCell row={row} variant={variant} />
           <RunTimeCell cell={cell} isBetter={true} />
           {showBehind && (
             <div className={styles.behind}>
@@ -177,9 +210,9 @@ export const ResultRow = forwardRef<HTMLDivElement, ResultRowProps>(
     // Ledwall layout - separate penalty and time columns
     return (
       <div ref={ref} className={rowClasses} data-bib={row.bib}>
-        <div className={styles.rank}>{row.rank}</div>
+        <RankCells row={row} variant={variant} />
         <div className={styles.bib}>{row.bib}</div>
-        <div className={styles.name}>{row.name}</div>
+        <NameCell row={row} variant={variant} />
         {showPenalty && (
           <div className={`${styles.penalty} ${showAsInvalid ? styles.penaltyHidden : getPenaltyClass(cell)}`}>
             {showAsInvalid ? '' : cell.penalty}

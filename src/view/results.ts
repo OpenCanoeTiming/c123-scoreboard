@@ -67,7 +67,7 @@ function attemptsByEntry(state: StoreState, phaseId: string | null): Map<string,
   return byEntry
 }
 
-function baseRow(state: StoreState, e: StandingEntry, result: TimeCellView): ResultRowView {
+function baseRow(state: StoreState, e: StandingEntry, result: TimeCellView, own: Map<string, Attempt>): ResultRowView {
   return {
     bib: e.bib,
     rank: e.rank === null ? '' : `${e.rank}.`,
@@ -77,14 +77,16 @@ function baseRow(state: StoreState, e: StandingEntry, result: TimeCellView): Res
     runs: null,
     highlighted: false, // set by the highlight lifetime (onCourse.ts)
     provisional: e.provisional, // carried, not rendered (#170, choice 1)
+    qualified: known(own.get(e.entryId)?.qualified) === true,
   }
 }
 
 export function resultRows(state: StoreState, phase: Phase, policy: DisplayPolicy): ResultRowView[] {
   const own = wholeClass(state, (s) => s.kind === 'phase' && s.phaseId === phase.phaseId)
 
+  const shown = attemptsByEntry(state, phase.phaseId)
   if (phase.pair?.role !== 'second') {
-    return (own?.entries ?? []).map((e) => baseRow(state, e, outcomeCell(e.result, e.underReview, policy)))
+    return (own?.entries ?? []).map((e) => baseRow(state, e, outcomeCell(e.result, e.underReview, policy), shown))
   }
 
   const pair = wholeClass(state, (s) => s.kind === 'pair' && s.secondPhaseId === phase.phaseId)
@@ -98,7 +100,7 @@ export function resultRows(state: StoreState, phase: Phase, policy: DisplayPolic
     const second = outcomeCell(e.result, e.underReview, policy)
     const total = e.pairTotalSeconds ?? known(run2?.pairTotal) ?? null
     return {
-      ...baseRow(state, e, total === null ? second : totalCell(total, e.underReview)),
+      ...baseRow(state, e, total === null ? second : totalCell(total, e.underReview), shown),
       runs: {
         first: run1 ? outcomeCell(known(run1.outcome), known(run1.underReview) ?? false, policy) : emptyCell('none'),
         second,

@@ -67,6 +67,8 @@ export interface ResultRowView {
   highlighted: boolean
   /** Judges are still entering this result. Not rendered yet (#170, choice 1). */
   provisional: boolean
+  /** The Attempt of this entry in the shown Phase has `qualified` known and true (CONTRACTS 2.6). Nothing else sets it. */
+  qualified?: boolean
 }
 
 /** An athlete on course. */
