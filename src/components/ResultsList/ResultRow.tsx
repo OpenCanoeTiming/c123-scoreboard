@@ -1,5 +1,6 @@
-import { forwardRef } from 'react'
+import { forwardRef, type CSSProperties } from 'react'
 import styles from './ResultsList.module.css'
+import { TAG_CH, tagText, variant } from '@/proposal'
 import type { ResultRowView, TimeCellView } from '@/view/boardView'
 
 /**
@@ -16,6 +17,28 @@ interface ResultRowProps {
   showBehind?: boolean
   /** Layout mode for CSS grid adjustment */
   layoutMode?: 'vertical' | 'ledwall'
+}
+
+/** PROPOSAL #224: name cell with the club (variants: vertical a/b/c; ledwall a = right-aligned, b = none). */
+function NameCell({ row, layoutMode }: { row: ResultRowView; layoutMode: 'vertical' | 'ledwall' }) {
+  const tag = tagText(row.club, row.nation)
+  const ledwall = layoutMode === 'ledwall'
+  const w = { '--tag-ch': TAG_CH } as CSSProperties
+  if (!tag || (ledwall && variant === 'b')) return <div className={styles.name}>{row.name}</div>
+  if (!ledwall && variant === 'a') return <><div className={styles.name}>{row.name}</div><div className={styles.clubCol} style={w}>{tag}</div></>
+  if (!ledwall && variant === 'b')
+    return (
+      <div className={`${styles.name} ${styles.nameStack}`}>
+        <span className={styles.nameText}>{row.name}</span>
+        <span className={styles.clubLine} style={w}>{tag}</span>
+      </div>
+    )
+  return (
+    <div className={`${styles.name} ${styles.nameFlex}`}>
+      <span className={styles.nameText}>{row.name}</span>
+      <span className={styles.clubInline} style={w}>{tag}</span>
+    </div>
+  )
 }
 
 /**
@@ -120,6 +143,7 @@ export const ResultRow = forwardRef<HTMLDivElement, ResultRowProps>(
     ref
   ) {
     const cell = row.result
+    const clubCol = layoutMode === 'vertical' && variant === 'a' && tagText(row.club, row.nation) !== '' ? 'true' : undefined
     const showAsInvalid = cell.kind !== 'time'
 
     // Both runs of a best-run race are shown on vertical only
@@ -137,10 +161,10 @@ export const ResultRow = forwardRef<HTMLDivElement, ResultRowProps>(
     // For BR2 with merged data on vertical, show two run columns
     if (showBR2Columns && row.runs) {
       return (
-        <div ref={ref} className={rowClasses} data-bib={row.bib}>
+        <div ref={ref} className={rowClasses} data-bib={row.bib} data-clubcol={clubCol}>
           <div className={styles.rank}>{row.rank}</div>
           <div className={styles.bib}>{row.bib}</div>
-          <div className={styles.name}>{row.name}</div>
+          <NameCell row={row} layoutMode={layoutMode} />
           <RunTimeCell cell={row.runs.first} isBetter={row.runs.better === 1} />
           <RunTimeCell cell={row.runs.second} isBetter={row.runs.better === 2} />
           {showBehind && (
@@ -160,10 +184,10 @@ export const ResultRow = forwardRef<HTMLDivElement, ResultRowProps>(
       singleRunClasses += ` ${styles.singleRunVertical}`
 
       return (
-        <div ref={ref} className={singleRunClasses} data-bib={row.bib}>
+        <div ref={ref} className={singleRunClasses} data-bib={row.bib} data-clubcol={clubCol}>
           <div className={styles.rank}>{row.rank}</div>
           <div className={styles.bib}>{row.bib}</div>
-          <div className={styles.name}>{row.name}</div>
+          <NameCell row={row} layoutMode={layoutMode} />
           <RunTimeCell cell={cell} isBetter={true} />
           {showBehind && (
             <div className={styles.behind}>
@@ -179,7 +203,7 @@ export const ResultRow = forwardRef<HTMLDivElement, ResultRowProps>(
       <div ref={ref} className={rowClasses} data-bib={row.bib}>
         <div className={styles.rank}>{row.rank}</div>
         <div className={styles.bib}>{row.bib}</div>
-        <div className={styles.name}>{row.name}</div>
+        <NameCell row={row} layoutMode={layoutMode} />
         {showPenalty && (
           <div className={`${styles.penalty} ${showAsInvalid ? styles.penaltyHidden : getPenaltyClass(cell)}`}>
             {showAsInvalid ? '' : cell.penalty}

@@ -1,5 +1,6 @@
 import styles from './CurrentCompetitor.module.css'
 import type { FeaturedRowView, GatePenaltyView } from '@/view/boardView'
+import { tagText, variant } from '@/proposal'
 import { useLayout } from '@/hooks/useLayout'
 
 /**
@@ -63,7 +64,18 @@ export function CurrentCompetitor({
         <div className={styles.bib}>{competitor.bib}</div>
 
         {/* Name */}
-        <div className={styles.name}>{competitor.name}</div>
+        {(() => {
+          const tag = tagText(competitor.club, competitor.nation)
+          if (!tag || (layoutMode === 'ledwall' && variant === 'b'))
+            return <div className={styles.name}>{competitor.name}</div>
+          const stack = layoutMode === 'vertical' && variant === 'b'
+          return (
+            <div className={`${styles.name} ${stack ? styles.nameStack : styles.nameFlex}`}>
+              <span className={styles.nameText}>{competitor.name}</span>
+              <span className={styles.club}>{tag}</span>
+            </div>
+          )
+        })()}
 
         {/* Gate penalties + total penalty */}
         <div className={styles.gatesContainer}>

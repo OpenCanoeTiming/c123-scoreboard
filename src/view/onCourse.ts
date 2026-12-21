@@ -18,6 +18,7 @@
 import type { Attempt, Gate, Observed } from '@opencanoetiming/c123-contract'
 import type { StoreState } from '../store/store'
 import { formatName } from '../utils/formatName'
+import { nationOf } from '../proposal'
 import type { FeaturedRowView, GatePenaltyView } from './boardView'
 import type { DisplayPolicy } from './displayPolicy'
 import { isMark, statusOf, within, type Lifetimes } from './lifetimes'
@@ -81,6 +82,8 @@ function toFeatured(state: StoreState, attempt: Attempt, departing: boolean, pol
   return {
     bib: attempt.bib,
     name: formatName(entryId ? known(state.entries[entryId]?.displayName) : null),
+    club: (entryId ? known(state.entries[entryId]?.club) : null) ?? '',
+    nation: nationOf(entryId, (entryId ? known(state.entries[entryId]?.nation) : null) ?? null),
     gatePenalties: gatePenalties(known(attempt.gates), policy),
     penalty: String(pen),
     hasPenalty: pen > 0,

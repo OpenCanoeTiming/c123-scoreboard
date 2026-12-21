@@ -57,6 +57,9 @@ export interface ResultRowView {
   /** Rank as shown, e.g. "1."; empty for a row without a result */
   rank: string
   name: string
+  /** PROPOSAL #224 */
+  club: string
+  nation: string
   /** The result: kind time, status or none */
   result: TimeCellView
   /** Gap to the leader as shown, e.g. "+1.23"; empty when none */
@@ -73,6 +76,8 @@ export interface ResultRowView {
 export interface OnCourseRowView {
   bib: string
   name: string
+  club: string
+  nation: string
   gatePenalties: GatePenaltyView[]
   /** Total penalty seconds as shown */
   penalty: string

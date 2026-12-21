@@ -11,6 +11,7 @@
 import type { Attempt, Observed, Outcome, Phase, Standing, StandingEntry } from '@opencanoetiming/c123-contract'
 import type { StoreState } from '../store/store'
 import { formatName } from '../utils/formatName'
+import { nationOf } from '../proposal'
 import type { ResultRowView, TimeCellView } from './boardView'
 import { classifyPenalty, type DisplayPolicy } from './displayPolicy'
 import { noResultLabel } from './labels'
@@ -72,6 +73,8 @@ function baseRow(state: StoreState, e: StandingEntry, result: TimeCellView): Res
     bib: e.bib,
     rank: e.rank === null ? '' : `${e.rank}.`,
     name: formatName(known(state.entries[e.entryId]?.displayName)),
+    club: known(state.entries[e.entryId]?.club) ?? '',
+    nation: nationOf(e.entryId, known(state.entries[e.entryId]?.nation) ?? null),
     result,
     behind: e.behindSeconds ? `+${seconds(e.behindSeconds)}` : '',
     runs: null,

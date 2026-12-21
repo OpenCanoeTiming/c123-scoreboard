@@ -254,3 +254,21 @@
     opacity: 1;
   }
 }
+
+/* PROPOSAL #224 (this branch only) */
+.nameFlex { display: flex; align-items: baseline; gap: 12px; }
+.nameText { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nameStack { display: flex; flex-direction: column; justify-content: center; line-height: 1; }
+.club {
+  flex: 0 0 auto;
+  width: calc(var(--tag-ch) * 1.1ch);
+  font-family: var(--font-family-primary);
+  font-weight: 400;
+  font-size: 0.6em;
+  color: var(--color-text-secondary);
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.nameStack .club { width: auto; text-align: left; font-size: 0.5em; margin-top: 2px; }
+.nameFlex .nameText { flex: 1 1 auto; }
