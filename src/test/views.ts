@@ -49,6 +49,7 @@ export function resultRow(overrides: Partial<ResultRowView> = {}): ResultRowView
     bib: '42',
     rank: '1.',
     name: 'NOVAK Jiri',
+    club: '',
     result: timeCell('90.50'),
     behind: '',
     runs: null,

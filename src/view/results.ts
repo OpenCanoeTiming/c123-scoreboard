@@ -11,6 +11,7 @@
 import type { Attempt, Observed, Outcome, Phase, Standing, StandingEntry } from '@opencanoetiming/c123-contract'
 import type { StoreState } from '../store/store'
 import { formatName } from '../utils/formatName'
+import { clubCell, type ClubSwitches } from './clubCell'
 import type { ResultRowView, TimeCellView } from './boardView'
 import { classifyPenalty, type DisplayPolicy } from './displayPolicy'
 import { noResultLabel } from './labels'
@@ -72,11 +73,13 @@ function hasResult(outcome: Outcome | null): boolean {
   return outcome !== null && outcome.kind !== 'pending' && outcome.kind !== 'running'
 }
 
-function baseRow(state: StoreState, e: StandingEntry, result: TimeCellView): ResultRowView {
+function baseRow(state: StoreState, e: StandingEntry, result: TimeCellView, club: ClubSwitches): ResultRowView {
+  const entry = state.entries[e.entryId]
   return {
     bib: e.bib,
     rank: e.rank === null ? '' : `${e.rank}.`,
     name: formatName(known(state.entries[e.entryId]?.displayName)),
+    club: clubCell(known(entry?.club) ?? '', known(entry?.nation) ?? '', club),
     result,
     behind: e.behindSeconds ? `+${seconds(e.behindSeconds)}` : '',
     runs: null,
@@ -86,11 +89,16 @@ function baseRow(state: StoreState, e: StandingEntry, result: TimeCellView): Res
   }
 }
 
-export function resultRows(state: StoreState, phase: Phase, policy: DisplayPolicy): ResultRowView[] {
+export function resultRows(
+  state: StoreState,
+  phase: Phase,
+  policy: DisplayPolicy,
+  club: ClubSwitches = { showClub: false, showNation: false }
+): ResultRowView[] {
   const own = wholeClass(state, (s) => s.kind === 'phase' && s.phaseId === phase.phaseId)
 
   if (phase.pair?.role !== 'second') {
-    return (own?.entries ?? []).map((e) => baseRow(state, e, outcomeCell(e.result, e.underReview, policy)))
+    return (own?.entries ?? []).map((e) => baseRow(state, e, outcomeCell(e.result, e.underReview, policy), club))
   }
 
   const pair = wholeClass(state, (s) => s.kind === 'pair' && s.secondPhaseId === phase.phaseId)
@@ -104,7 +112,7 @@ export function resultRows(state: StoreState, phase: Phase, policy: DisplayPolic
     const second = outcomeCell(e.result, e.underReview, policy)
     const total = e.pairTotalSeconds ?? known(run2?.pairTotal) ?? null
     return {
-      ...baseRow(state, e, total === null ? second : totalCell(total, e.underReview)),
+      ...baseRow(state, e, total === null ? second : totalCell(total, e.underReview), club),
       runs: {
         first: run1 ? outcomeCell(known(run1.outcome), known(run1.underReview) ?? false, policy) : emptyCell('none'),
         second,

@@ -25,6 +25,20 @@ interface ResultRowProps {
 }
 
 /**
+ * The name cell: the name, and when the board shows club and nation, their cell right-aligned at the end of it,
+ * next to the result. The name is the part that gives up width.
+ */
+function NameCell({ row }: { row: ResultRowView }) {
+  if (!row.club) return <div className={styles.name}>{row.name}</div>
+  return (
+    <div className={`${styles.name} ${styles.nameWithClub}`}>
+      <span className={styles.nameText}>{row.name}</span>
+      <span className={styles.club}>{row.club}</span>
+    </div>
+  )
+}
+
+/**
  * Get CSS class for penalty value
  */
 function getPenaltyClass(cell: TimeCellView): string {
@@ -149,7 +163,7 @@ export const ResultRow = forwardRef<HTMLDivElement, ResultRowProps>(
         <div ref={ref} className={rowClasses} data-bib={row.bib}>
           <div className={styles.rank + pulse(row.provisional)}>{row.rank}</div>
           <div className={styles.bib}>{row.bib}</div>
-          <div className={styles.name}>{row.name}</div>
+          <NameCell row={row} />
           <RunTimeCell cell={row.runs.first} isBetter={row.runs.better === 1} />
           <RunTimeCell cell={row.runs.second} isBetter={row.runs.better === 2} provisional={row.provisional} />
           {showBehind && (
@@ -172,7 +186,7 @@ export const ResultRow = forwardRef<HTMLDivElement, ResultRowProps>(
         <div ref={ref} className={singleRunClasses} data-bib={row.bib}>
           <div className={styles.rank + pulse(row.provisional)}>{row.rank}</div>
           <div className={styles.bib}>{row.bib}</div>
-          <div className={styles.name}>{row.name}</div>
+          <NameCell row={row} />
           <RunTimeCell cell={cell} isBetter={true} provisional={row.provisional} />
           {showBehind && (
             <div className={styles.behind}>
@@ -188,7 +202,7 @@ export const ResultRow = forwardRef<HTMLDivElement, ResultRowProps>(
       <div ref={ref} className={rowClasses} data-bib={row.bib}>
         <div className={styles.rank + pulse(row.provisional)}>{row.rank}</div>
         <div className={styles.bib}>{row.bib}</div>
-        <div className={styles.name}>{row.name}</div>
+        <NameCell row={row} />
         {showPenalty && (
           <div className={`${styles.penalty} ${showAsInvalid ? styles.penaltyHidden : getPenaltyClass(cell)}${pulse(row.provisional)}`}>
             {showAsInvalid ? '' : cell.penalty}

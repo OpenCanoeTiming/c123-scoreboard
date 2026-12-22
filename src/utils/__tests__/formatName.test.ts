@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { formatName, formatClub, formatNat } from '../formatName'
+import { formatName } from '../formatName'
 
 describe('formatName', () => {
   it.each([
@@ -56,48 +56,6 @@ describe('formatName', () => {
     it('does not truncate names under 25 chars', () => {
       const name = 'KREJČÍ Jakub'
       expect(formatName(name)).toBe(name)
-    })
-  })
-})
-
-describe('formatClub', () => {
-  it.each([[null], [undefined], ['']])('returns empty string for %p', (input) => {
-    expect(formatClub(input)).toBe('')
-  })
-
-  describe('formats club names', () => {
-    it('returns short club names unchanged', () => {
-      expect(formatClub('TJ DUKLA Praha')).toBe('TJ DUKLA Praha')
-    })
-
-    it('trims whitespace', () => {
-      expect(formatClub('  TJ DUKLA Praha  ')).toBe('TJ DUKLA Praha')
-    })
-
-    it('truncates long club names', () => {
-      const longClub = 'SKUP Olomouc, z.s. - oddíl kanoistiky'
-      const result = formatClub(longClub)
-      expect(result.length).toBeLessThanOrEqual(30)
-    })
-  })
-})
-
-describe('formatNat', () => {
-  it.each([[null], [undefined], ['']])('returns empty string for %p', (input) => {
-    expect(formatNat(input)).toBe('')
-  })
-
-  describe('formats nationality codes', () => {
-    it('returns "CZE" unchanged', () => {
-      expect(formatNat('CZE')).toBe('CZE')
-    })
-
-    it('uppercases lowercase input', () => {
-      expect(formatNat('cze')).toBe('CZE')
-    })
-
-    it('trims whitespace', () => {
-      expect(formatNat('  AUT  ')).toBe('AUT')
     })
   })
 })
