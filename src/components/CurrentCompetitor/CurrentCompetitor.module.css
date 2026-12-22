@@ -167,7 +167,10 @@
 
 /* === VERTICAL LAYOUT === */
 .row.vertical {
-  grid-template-columns: 80px minmax(200px, 1fr) minmax(100px, auto) 160px;
+  /* The first column is sized in ch of the bib font (the row has it) for three digits; the bib starts right of the
+     running marker */
+  grid-template-columns: calc(3ch + 24px) minmax(200px, 1fr) minmax(100px, auto) 160px;
+  font-size: 32px;
   height: 54px;
   margin: 8px 0;
 }
@@ -175,6 +178,10 @@
 .row.vertical > div {
   font-size: 32px;
   padding: 0 10px;
+}
+
+.row.vertical > .bib {
+  padding: 0 4px 0 18px;
 }
 
 .row.vertical .gatePenalty {
@@ -186,7 +193,8 @@
 
 /* === LEDWALL LAYOUT === */
 .row.ledwall {
-  grid-template-columns: 80px minmax(200px, 1fr) minmax(100px, auto) 100px 45px;
+  grid-template-columns: calc(3ch + 24px) minmax(200px, 1fr) minmax(100px, auto) 100px 45px;
+  font-size: 36px;
   height: 60px;
   background-color: rgba(51, 102, 153, 0.2);
 }
@@ -204,6 +212,10 @@
   padding: 0 7px;
   font-weight: 600;
   line-height: normal;
+}
+
+.row.ledwall > .bib {
+  padding: 0 4px 0 18px;
 }
 
 .row.ledwall .total {
