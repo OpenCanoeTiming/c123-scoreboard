@@ -25,6 +25,9 @@ export interface SelectOptions {
   category?: string | null
   /** `?customTitle=`: replaces the event name in the title when non-empty (per board; the category and run stay) */
   customTitle?: string | null
+  /** `showClub`, `showNation` (per board, both off by default): the club cell of the results rows */
+  showClub?: boolean
+  showNation?: boolean
   /** The board's receipt stamps (`observeLifetimes`); none by default */
   lifetimes?: Lifetimes
   /** The Phase last chosen from the on-course set (`BoardProvider`), kept while nobody is on course; none by default */
@@ -51,7 +54,7 @@ export function selectBoardView(
   }
 
   const highlight = highlightBib(state, phase?.phaseId ?? null, lifetimes, policy, now)
-  const rows = phase ? resultRows(state, phase, policy).map((r) => (r.bib === highlight ? { ...r, highlighted: true } : r)) : []
+  const rows = phase ? resultRows(state, phase, policy, { showClub: options.showClub ?? false, showNation: options.showNation ?? false }).map((r) => (r.bib === highlight ? { ...r, highlighted: true } : r)) : []
 
   return {
     title,

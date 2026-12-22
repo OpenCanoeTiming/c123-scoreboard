@@ -37,6 +37,8 @@ export type ConfigPushData = {
   type?: 'vertical' | 'ledwall'
   displayRows?: number
   customTitle?: string
+  showClub?: boolean
+  showNation?: boolean
   raceFilter?: string[]
   showOnCourse?: boolean
   showResults?: boolean
@@ -165,6 +167,11 @@ export function startClientChannel(o: ClientChannelOptions): () => void {
     // The server leaves unset fields out of the push (CLIENT-CONFIG), so no customTitle means none is wanted
     if (data.customTitle) url.searchParams.set('customTitle', data.customTitle)
     else url.searchParams.delete('customTitle')
+    // Likewise for the club and nation switches: unset means the board's default, both off
+    for (const key of ['showClub', 'showNation'] as const) {
+      if (data[key] !== undefined) url.searchParams.set(key, String(data[key]))
+      else url.searchParams.delete(key)
+    }
     if (data.scrollToFinished !== undefined) url.searchParams.set('scrollToFinished', String(data.scrollToFinished))
     if (data.browseAfterHighlight !== undefined)
       url.searchParams.set('browseAfterHighlight', String(data.browseAfterHighlight))

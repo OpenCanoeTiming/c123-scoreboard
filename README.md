@@ -82,6 +82,7 @@ Without `url` it loads the scoreboard; with `url` it wraps other content (H2R Gr
 | `displayRows` | `3`-`20` | auto | Number of result rows (ledwall scaling) |
 | `category` | class id | - | Show only this class |
 | `customTitle` | text | - | Replace the event name |
+| `showClub` / `showNation` | `true` | off | Club and/or nation, right-aligned in the name cell of the results rows (set per board by the server) |
 | `logoUrl` | URL | `assets/logo.svg` | Top left logo |
 | `partnerLogoUrl` | URL | `assets/partners.png` | Top right logo |
 | `footerImageUrl` | URL | `assets/footer.png` | Footer banner (vertical) |

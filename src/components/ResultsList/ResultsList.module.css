@@ -332,3 +332,40 @@
   margin-left: 8px;
   text-align: right;
 }
+
+/* ============================================================================
+   Club and nation: right-aligned at the end of the name cell, next to the result
+   The cell is sized for 10 characters (a longer club is cut in the view-model); the name gives up the width.
+   The padding is the visible gap to what follows (the time, later the Q mark), on long rows too.
+   ============================================================================ */
+.nameWithClub {
+  display: flex;
+  align-items: baseline;
+}
+
+.nameText {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.club {
+  flex: 0 0 auto;
+  min-width: 10ch;
+  padding-left: 12px;
+  padding-right: 16px;
+  font-family: var(--font-family-primary);
+  font-size: 24px;
+  font-weight: 400;
+  color: var(--color-text-secondary);
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* Ledwall: the size of the name's neighbours, as the 36px rows allow */
+.row.ledwall .club,
+.row.ledwallNoPenalty .club {
+  font-size: 22px;
+}

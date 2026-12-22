@@ -57,6 +57,8 @@ export interface ResultRowView {
   /** Rank as shown, e.g. "1."; empty for a row without a result */
   rank: string
   name: string
+  /** The club cell as shown (`clubCell`): club and/or nation per the board's switches; empty when off or nothing known */
+  club: string
   /** The result: kind time, status or none */
   result: TimeCellView
   /** Gap to the leader as shown, e.g. "+1.23"; empty when none */
