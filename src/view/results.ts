@@ -73,13 +73,20 @@ function hasResult(outcome: Outcome | null): boolean {
   return outcome !== null && outcome.kind !== 'pending' && outcome.kind !== 'running'
 }
 
-function baseRow(state: StoreState, e: StandingEntry, result: TimeCellView, club: ClubSwitches): ResultRowView {
+function baseRow(
+  state: StoreState,
+  e: StandingEntry,
+  result: TimeCellView,
+  club: ClubSwitches,
+  shown: Map<string, Attempt>
+): ResultRowView {
   const entry = state.entries[e.entryId]
   return {
     bib: e.bib,
     rank: e.rank === null ? '' : `${e.rank}.`,
     name: formatName(known(state.entries[e.entryId]?.displayName)),
     club: clubCell(known(entry?.club) ?? '', known(entry?.nation) ?? '', club),
+    qualified: known(shown.get(e.entryId)?.qualified) === true,
     result,
     behind: e.behindSeconds ? `+${seconds(e.behindSeconds)}` : '',
     runs: null,
@@ -97,14 +104,14 @@ export function resultRows(
 ): ResultRowView[] {
   const own = wholeClass(state, (s) => s.kind === 'phase' && s.phaseId === phase.phaseId)
 
+  const secondRun = attemptsByEntry(state, phase.phaseId)
   if (phase.pair?.role !== 'second') {
-    return (own?.entries ?? []).map((e) => baseRow(state, e, outcomeCell(e.result, e.underReview, policy), club))
+    return (own?.entries ?? []).map((e) => baseRow(state, e, outcomeCell(e.result, e.underReview, policy), club, secondRun))
   }
 
   const pair = wholeClass(state, (s) => s.kind === 'pair' && s.secondPhaseId === phase.phaseId)
   const standing = pair ?? own
   const firstRun = attemptsByEntry(state, pair?.scope.kind === 'pair' ? pair.scope.firstPhaseId : phase.pair.siblingPhaseId)
-  const secondRun = attemptsByEntry(state, phase.phaseId)
 
   return (standing?.entries ?? []).map((e) => {
     const run1 = firstRun.get(e.entryId)
@@ -112,7 +119,7 @@ export function resultRows(
     const second = outcomeCell(e.result, e.underReview, policy)
     const total = e.pairTotalSeconds ?? known(run2?.pairTotal) ?? null
     return {
-      ...baseRow(state, e, total === null ? second : totalCell(total, e.underReview), club),
+      ...baseRow(state, e, total === null ? second : totalCell(total, e.underReview), club, secondRun),
       runs: {
         first: run1 ? outcomeCell(known(run1.outcome), known(run1.underReview) ?? false, policy) : emptyCell('none'),
         second,
