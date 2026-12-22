@@ -6,9 +6,9 @@ import { loadFixture, startHarness, type Harness } from '@/fixture/harness'
 import { ScoreboardContent } from '@/App'
 import { BoardProvider } from './BoardProvider'
 
-// Tier 3 on the DOM (TEST-ARCHITECTURE §3.3): the results side of the board (c123-scoreboard#161) rendered by
+// Tier 3 on the DOM (TEST-ARCHITECTURE §3.3): the results side of the board rendered by
 // the same components, in both layouts (`?type=`). Vertical shows both runs of a pair, ledwall the result
-// with its `*` (c123-scoreboard#170, rows 2 and 4); a provisional result has no mark (row 1).
+// with its `*`; a provisional result has no mark.
 
 const DIR = resolve(process.cwd(), 'tests/fixtures/synthetic')
 const OFFSET = 43_000
@@ -122,7 +122,7 @@ describe('Phase choice on the DOM', () => {
     expect(rows().map((r) => r.bib)).toEqual(['11'])
   })
 
-  it('on an asOf tie the pinned class shows the later Phase: by date, then programmeOrder (c123-scoreboard#189)', () => {
+  it('on an asOf tie the pinned class shows the later Phase: by date, then programmeOrder', () => {
     renderBoard(start('slalom-asof-tie'), 'vertical', 'K1M')
     expect(rows().map((r) => r.bib)).toEqual(['3'])
   })

@@ -129,7 +129,7 @@ describe('client channel: ClientState', () => {
 })
 
 describe('client channel: ConfigPush', () => {
-  it('declares no custom parameter map (removed, #206); customTitle stays', () => {
+  it('declares no custom parameter map (removed); customTitle stays', () => {
     // Test files are not type-checked here, so the declaration is checked on the source text.
     const source = readFileSync('src/config/clientChannel.ts', 'utf8')
     expect(source).not.toMatch(/\bcustom\??:/)

@@ -6,9 +6,10 @@ import { displayPolicy } from './displayPolicy'
 import { selectBoardView } from './selectBoardView'
 
 // Tier 3 on the BoardView (TEST-ARCHITECTURE §3.3): synthetic fixtures through the harness and the selector.
-// The results side of the board (c123-scoreboard#161): which Phase is shown, the title, and the rows as the
+// The results side of the board: which Phase is shown, the title, and the rows as the
 // Standing delivers them. CLIENT-OBLIGATIONS at 1db1a33: L27, L41, L68, L70, L71, L73, L74, L84-L87,
-// L104, L114, L144, L158, L165, L166. Display defaults: c123-scoreboard#170, rows 1, 2, 4, 5, 9.
+// L104, L114, L144, L158, L165, L166. Display defaults covered: a provisional result has no mark; an under-review
+// result has `*`; the no-result marks; the run label of the title; one Phase when several races run.
 // Every fixture's phaseIds are opaque (`race-a`, `race-b`...): nothing can be parsed from them.
 
 const DIR = resolve(process.cwd(), 'tests/fixtures/synthetic')

@@ -12,7 +12,7 @@ import { RECONNECT_DELAY_MS, type FetchLike, type OpenSocket, type SocketHandler
 import { BoardProvider, LiveBoardProvider } from './BoardProvider'
 import { useLiveStore } from './useLiveStore'
 
-// Tier 3 (c123-scoreboard#165, Check line): the live path, transport -> store -> view-model -> components, composed
+// Tier 3: the live path, transport -> store -> view-model -> components, composed
 // with in-memory `fetch` and WebSocket fakes that serve a synthetic fixture's hydration bodies and send its steps,
 // renders the same DOM as the fixture source (the stepper on the Clock) for that fixture.
 

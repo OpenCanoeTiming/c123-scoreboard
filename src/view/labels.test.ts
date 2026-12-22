@@ -7,7 +7,7 @@ import { runLabel } from './labels'
 
 // The run label of the on-site board comes from `format` (DERIVATIONS §9: "On-site clients label from `format`,
 // showing an unknown token verbatim"), never from the organiser's `title`. An unknown token is shown verbatim,
-// paired or not (CONTRACTS §2.4 "Labelling a format": a client never invents a name). Today's look: #170, row 5.
+// paired or not (CONTRACTS §2.4 "Labelling a format": a client never invents a name).
 
 const fixture = JSON.parse(
   readFileSync(resolve(process.cwd(), 'tests/fixtures/synthetic/slalom-k1m-best-of-two.json'), 'utf8')

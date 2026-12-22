@@ -1,19 +1,19 @@
 /**
  * The board's display choices, in one place (CLIENT-OBLIGATIONS "c123-scoreboard": the board owns its
- * display policy; c123-scoreboard#170 lists the choices and their defaults).
+ * display policy).
  *
- * The display lifetimes (#170, choice 8) keep the values of the legacy display. Each is read through the injected
+ * The display lifetimes keep the values of the legacy display. Each is read through the injected
  * Clock and re-evaluated on a tick of `TICK_PERIOD_MS`, so a lifetime ends no later than one period after its deadline (CLIENT-OBLIGATIONS L121).
  *
  * Stated here without a setting, because the board has only one way:
- * - Provisional result (#170, choice 1): no mark; the row carries the flag.
- * - Under review (#170, choice 2): `*` at the result, drawn by the components.
- * - Several races at once (#170, choice 9): one Phase, chosen in `phaseChoice.ts`; `?category=` pins a class.
- * - Featured row (#170, choice 10): the first of the server's on-course order; the start queue (`at-start`)
- *   is not on course, and `?category=` limits the featured row to the pinned class (#182).
- * - Running time (#170, choice 7): shown as delivered, never ticked locally.
- * - Leaving without a finish (#170, choice 3): off the on-course row at once, no label, no departing row.
- * - A withdrawn finish (#170, choice 11; c123-server#309): shown and withdrawn as stated, no smoothing.
+ * - Provisional result: no mark; the row carries the flag.
+ * - Under review: `*` at the result, drawn by the components.
+ * - Several races at once: one Phase, chosen in `phaseChoice.ts`; `?category=` pins a class.
+ * - Featured row: the first of the server's on-course order; the start queue (`at-start`)
+ *   is not on course, and `?category=` limits the featured row to the pinned class.
+ * - Running time: shown as delivered, never ticked locally.
+ * - Leaving without a finish: off the on-course row at once, no label, no departing row.
+ * - A withdrawn finish: shown and withdrawn as stated, no smoothing.
  */
 import type { Outcome } from '@opencanoetiming/c123-contract'
 import type { BoardVisibility, PenaltyKind } from './boardView'
@@ -30,13 +30,13 @@ export const DEPARTING_TIMEOUT = 3000
 export const TICK_PERIOD_MS = 250
 
 /**
- * A read of the connect/re-hydrate handshake that is not answered in this long has failed (c123-scoreboard#208).
+ * A read of the connect/re-hydrate handshake that is not answered in this long has failed.
  * The server is on the same LAN, so ten seconds is far past any answer; a failed read goes to the reconnect.
  */
 export const HYDRATION_READ_TIMEOUT_MS = 10_000
 
 /**
- * An unattended board that fails recovers by itself (c123-scoreboard#209): after the n-th failure in a row
+ * An unattended board that fails recovers by itself: after the n-th failure in a row
  * (n = 0, 1, ...) it waits `recoveryPauseMs(n)` and tries again. The pause doubles from five seconds up to a
  * minute, so a fault that stays does not become a flashing loop. Applies to the ErrorBoundary and to server discovery.
  */
@@ -61,14 +61,14 @@ export const DIM_BRIGHTNESS = 0.35
 export type NoResultStatus = Extract<Outcome, { kind: 'no-result' }>['status']
 
 export interface DisplayPolicy {
-  /** Which parts of the board are shown. Time of day is off: the contract does not carry it (#170, choice 12). */
+  /** Which parts of the board are shown. Time of day is off: the contract does not carry it. */
   visibility: BoardVisibility
   /**
-   * Run label of the title, `<event> <class> /N.` (#170, choice 5), by the Phase's `format` token.
+   * Run label of the title, `<event> <class> /N.`, by the Phase's `format` token.
    * A token not listed is shown verbatim, paired or not (CONTRACTS §2.4).
    */
   runLabel: Readonly<Record<string, string>>
-  /** No-result marks (#170, choice 4). */
+  /** No-result marks. */
   noResultMark: Readonly<Record<NoResultStatus, string>>
   /** Penalty colour: up to `touchUpTo` seconds a touch, more a miss; three digits from `largeFrom`. */
   penalty: { touchUpTo: number; largeFrom: number }

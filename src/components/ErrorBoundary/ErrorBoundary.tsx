@@ -67,7 +67,7 @@ export class ErrorBoundary extends Component<
   }
 
   // An unattended board has nobody to press "Zkusit znovu": the boundary tries again by itself after a pause
-  // that doubles with each failure in a row (c123-scoreboard#209).
+  // that doubles with each failure in a row.
   private failures = 0
   private retryTimer: TimerHandle | null = null
 

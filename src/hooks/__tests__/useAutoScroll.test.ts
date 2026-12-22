@@ -710,7 +710,7 @@ describe('useAutoScroll', () => {
     })
   })
 
-  describe('highlight scroll stays inside the results container (issue #128)', () => {
+  describe('highlight scroll stays inside the results container', () => {
     const CLIENT_HEIGHT = 200
     const SCROLL_HEIGHT = 1000
     const ROW_HEIGHT = 50

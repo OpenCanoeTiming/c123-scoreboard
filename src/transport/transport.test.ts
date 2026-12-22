@@ -265,7 +265,7 @@ describe('transport: reconnection', () => {
   })
 })
 
-describe('transport: a hydration read that never answers (c123-scoreboard#208)', () => {
+describe('transport: a hydration read that never answers', () => {
   // The server sends heartbeats meanwhile, so the liveness watch (§7.2) stays armed and cannot end the wait.
   const hang = (path: string) => path === '/api/classes/K1M/standings'
 
@@ -417,7 +417,7 @@ describe('transport: event.changed naming another eventId (§7.2)', () => {
   })
 })
 
-describe('transport: an unusable frame or hydration body ends the connection (c123-scoreboard#215)', () => {
+describe('transport: an unusable frame or hydration body ends the connection', () => {
   async function live() {
     const t = setup()
     t.socket().on.open()

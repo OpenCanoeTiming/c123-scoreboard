@@ -1,5 +1,5 @@
 /**
- * Which Phase the board shows (CLIENT-OBLIGATIONS L73; c123-scoreboard#170, choice 9). The server names no
+ * Which Phase the board shows (CLIENT-OBLIGATIONS L73). The server names no
  * current race. One Phase at a time, no cycling:
  * - the Phase of the first Attempt the board counts as on course (`onCourse.ts`: not at the start, of the
  *   pinned class), in the server's order;
@@ -9,7 +9,7 @@
  *   then by `programmeOrder` (not known sorts before known);
  * - `?category=` pins a class: only its Phases are candidates.
  * Only held Phases are candidates: an on-course Attempt whose Phase is not held yet is passed over (L104).
- * One thing is remembered (RULINGS R-28; c123-scoreboard#192): the Phase last chosen from the on-course set.
+ * One thing is remembered (RULINGS R-28): the Phase last chosen from the on-course set.
  * While the board counts nobody on course (an Attempt at the start, or whose run has ended outside its
  * grace period, does not count, so the server's set may be non-empty) it keeps it, so a finished race stays
  * until the next race's first start.

@@ -6,7 +6,7 @@ import { loadFixture, startHarness } from './harness'
 // TEST-ARCHITECTURE §3.3 (harness shape), §4 (fixture format); CLIENT-OBLIGATIONS L130, L131 and the
 // parked L343, L347, L348. Until the contract package ships a schema for a whole fixture file, the
 // harness checks the header and step shapes itself and an `admitted` block against the package's
-// schema (c123-server#440, recommended reading).
+// schema.
 
 const DIR = resolve(process.cwd(), 'tests/fixtures/synthetic')
 const FIRST = 'slalom-k1m-one-run.json'

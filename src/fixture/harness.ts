@@ -1,6 +1,6 @@
 // The tier-3 harness (TEST-ARCHITECTURE §3.3) over the domain-state fixture format (§4).
 // Until the contract package ships a schema for a whole fixture file, the header and step shapes
-// are checked here and an `admitted` block against the package's schema (c123-server#440).
+// are checked here and an `admitted` block against the package's schema.
 import { Ajv2020 } from 'ajv/dist/2020.js'
 import type { WsMessage, WsPayload } from '@opencanoetiming/c123-contract'
 import contractPackage from '@opencanoetiming/c123-contract/package.json'
@@ -9,7 +9,7 @@ import { createFakeClock, type FakeClock } from '../clock/fakeClock'
 import type { StoreState } from '../store/store'
 import { createStepper } from './stepper'
 
-/** The contract a fixture must have been produced against: the pinned package's version (c123-server#440). */
+/** The contract a fixture must have been produced against: the pinned package's version. */
 export const PINNED_CONTRACT: string = contractPackage.version
 
 export type HydrationStep = {

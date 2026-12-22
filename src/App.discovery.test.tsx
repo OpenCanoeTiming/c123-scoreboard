@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, render, screen } from '@testing-library/react'
 
-// c123-scoreboard#209: server discovery that fails or hangs is tried again, with a growing pause, until a
+// Server discovery that fails or hangs is tried again, with a growing pause, until a
 // server is found; the board never waits for a person.
 
 const discover = vi.fn<() => Promise<string | null>>()

@@ -9,9 +9,9 @@ import { emptyLifetimes } from './lifetimes'
 import { selectBoardView } from './selectBoardView'
 import { useBoardView } from './useBoardView'
 
-// Tests for the eight rules the M3 exit review broke in the code without a test failing (c123-scoreboard#201;
-// review of c123-scoreboard#152, claim 2). Each one is held by a synthetic fixture in which the rule decides
-// something the other rules do not. CLIENT-OBLIGATIONS L41, L62, L73, L86, L121; RULINGS R-28.
+// Tests for eight rules that could be broken in the code without any test failing (an exit review broke each on
+// purpose and no test caught it). Each one is held by a synthetic fixture in which the rule decides something the
+// other rules do not. CLIENT-OBLIGATIONS L41, L62, L73, L86, L121; RULINGS R-28.
 
 const DIR = resolve(process.cwd(), 'tests/fixtures/synthetic')
 const OFFSET = 41_000
@@ -78,7 +78,7 @@ describe('the Phase of the first Attempt counted on course (L73; slalom-two-phas
   })
 })
 
-describe('the tie-break of the Standing rule (c123-scoreboard#189; slalom-asof-tie-programme-order)', () => {
+describe('the tie-break of the Standing rule (slalom-asof-tie-programme-order)', () => {
   it('on an asOf tie, of two Phases of one day the one with the later programmeOrder, whichever is listed first', () => {
     const h = start('slalom-asof-tie-programme-order')
     const view = selectBoardView(h.state, displayPolicy, h.clock, { category: 'K1M', lifetimes: emptyLifetimes })

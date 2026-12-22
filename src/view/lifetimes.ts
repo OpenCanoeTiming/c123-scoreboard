@@ -1,11 +1,11 @@
 /**
- * The board's display lifetimes (CLIENT-OBLIGATIONS L38, L126, L168, L169; c123-scoreboard#170, choice 8).
+ * The board's display lifetimes (CLIENT-OBLIGATIONS L38, L126, L168, L169).
  *
  * The board keeps one thing of its own: when it received the end of a run it saw on course. A finish is
  * only `status` becoming `finished` (L40), never a change in the running time; a run that ends in a mark
  * starts the departing row. Both are stamped with the injected Clock at receipt, never with a payload's
  * `observedAt`. A stamp lasts as long as the status it records: a contradicted finish, a retraction or a
- * re-run takes the status away, and with it the stamp, at once (L114, L116, L117; c123-server#309).
+ * re-run takes the status away, and with it the stamp, at once (L114, L116, L117).
  * An Attempt already finished when first seen (a hydration) was not seen finishing and gets no stamp.
  */
 import type { Attempt, AttemptStatus } from '@opencanoetiming/c123-contract'

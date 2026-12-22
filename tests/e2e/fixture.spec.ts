@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 
 /**
- * Walking skeleton (#158): `?source=fixture&fixture=<id>` plays a synthetic fixture through the store and
+ * Walking skeleton: `?source=fixture&fixture=<id>` plays a synthetic fixture through the store and
  * the view-model, and the same components render it, in both layouts. After hydration the board shows
  * the title and the Standing's rows in delivered order.
  */
@@ -30,7 +30,7 @@ for (const layout of layouts) {
   })
 }
 
-// #163 / CLIENT-OBLIGATIONS L170: under prefers-reduced-motion the list is settled without animation.
+// CLIENT-OBLIGATIONS L170: under prefers-reduced-motion the list is settled without animation.
 test.describe('reduced motion', () => {
   test.use({ reducedMotion: 'reduce' })
 

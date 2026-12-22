@@ -5,7 +5,7 @@ import { ClockProvider } from '@/clock/clockContext'
 import { createFakeClock, type FakeClock } from '@/clock/fakeClock'
 import { useFitScale } from '../useFitScale'
 
-// Tier 3: the observer's debounce runs on the injected Clock (issue #131).
+// Tier 3: the observer's debounce runs on the injected Clock.
 let clock: FakeClock
 let fire: () => void
 let disconnected: boolean

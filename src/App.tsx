@@ -131,7 +131,7 @@ type ServerState =
 function useServerUrl(server: string | null): ServerState {
   const clock = useClock()
   const [discovered, setDiscovered] = useState<ServerState>({ status: 'discovering' })
-  // Failures in a row: each retry pauses longer (#209). Nobody is at an unattended board to reload it.
+  // Failures in a row: each retry pauses longer. Nobody is at an unattended board to reload it.
   const [failures, setFailures] = useState(0)
 
   useEffect(() => {
@@ -227,7 +227,7 @@ function ErrorScreen({ message }: { message: string }) {
 }
 
 /**
- * `?source=fixture&fixture=<id>`: the fixture through the store and the view-model (#158)
+ * `?source=fixture&fixture=<id>`: the fixture through the store and the view-model
  */
 function FixtureApp({ id, urlParams }: { id: string; urlParams: ReturnType<typeof getUrlParams> }) {
   const clock = useClock()

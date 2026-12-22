@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { classifyPenalty } from './displayPolicy'
 
-// One home for the penalty colour, shared by the selector and the legacy adapter (review of #177):
+// One home for the penalty colour, shared by the selector and the legacy adapter:
 // 0 clear, up to two touches (4 s) a touch, anything more a miss; three digits from 100 s.
 
 describe('classifyPenalty', () => {
