@@ -55,9 +55,11 @@ describe('best-of-two pair, run 2 in progress (slalom-k1m-best-of-two)', () => {
     expect(dns.result).toMatchObject({ kind: 'time', text: '95.00' })
   })
 
-  it('provisional and underReview are carried on the row as delivered', () => {
+  it('an entry that is provisional only by the value carried from run 1 does not pulse: its run 2 has no result yet', () => {
     const rows = view(start('slalom-k1m-best-of-two')).rows
-    expect(rows.map((r) => r.provisional)).toEqual([false, true, false, true])
+    // The athlete on course and the one not started are provisional in the Standing, their second run is pending.
+    expect(rows.map((r) => r.runs?.second.kind)).toEqual(['time', 'missing', 'status', 'missing'])
+    expect(rows.map((r) => r.provisional)).toEqual([false, false, false, false])
     expect(rows[0].result.underReview).toBe(true)
   })
 

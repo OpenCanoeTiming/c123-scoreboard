@@ -117,4 +117,10 @@ describe('the pulse style', () => {
   it('leaves the filter to the board: a dimmed board and a pulsing value are two brightness effects on different elements and multiply', () => {
     expect(css()).not.toMatch(/filter/)
   })
+
+  it('under reduced motion the provisional values keep a fixed lower opacity, since the reset switches the animation off', () => {
+    const block = css().match(/@media\s*\(prefers-reduced-motion:\s*reduce\)\s*{([\s\S]*)}\s*$/)?.[1] ?? ''
+    expect(block).toMatch(/\.provisional-pulse\s*{[^}]*opacity:\s*0\.7/)
+    expect(block).not.toMatch(/animation:\s*[^n]/)
+  })
 })
