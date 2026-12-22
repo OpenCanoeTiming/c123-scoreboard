@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { ErrorBoundary } from '../components/ErrorBoundary'
 import type { Clock } from '../clock/clock'
 import type { StoreState } from '../store/store'
 import type { ConnectionView } from './boardView'
@@ -35,7 +36,7 @@ interface BoardProviderProps {
  * lapsed lifetime ends without new data (CLIENT-OBLIGATIONS L121). The board also remembers the Phase it
  * last chose from the on-course set and keeps it while nobody is on course (RULINGS R-28; `phaseChoice.ts`).
  */
-export function BoardProvider({
+function BoardViewProvider({
   store,
   clock,
   connection,
@@ -74,6 +75,19 @@ export function BoardProvider({
     [store, policy, clock, category, customTitle, showClub, showNation, connection, lifetimes, remembered, tick]
   )
   return <BoardViewContext.Provider value={view}>{children}</BoardViewContext.Provider>
+}
+
+/**
+ * The view-model runs above the two area boundaries of the board, and nobody is at an unattended board to reload
+ * it. A throw in it shows the boundary's retry here, between the live store and the view: the connection and the
+ * data stay through the retry, and the board comes back at once when the throw has passed.
+ */
+export function BoardProvider(props: BoardProviderProps) {
+  return (
+    <ErrorBoundary componentName="Board">
+      <BoardViewProvider {...props} />
+    </ErrorBoundary>
+  )
 }
 
 type LiveBoardProviderProps = LiveStoreOptions & Omit<BoardProviderProps, 'store' | 'connection'>

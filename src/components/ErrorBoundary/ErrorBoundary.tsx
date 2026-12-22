@@ -1,7 +1,7 @@
 import { Component, type ReactNode, type ErrorInfo } from 'react'
 import { productionClock } from '@/clock/productionClock'
 import type { TimerHandle } from '@/clock/clock'
-import { recoveryPauseMs } from '@/view/displayPolicy'
+import { RECOVERY_PAUSE_MAX_MS, recoveryPauseMs } from '@/view/displayPolicy'
 import styles from './ErrorBoundary.module.css'
 
 /**
@@ -60,6 +60,7 @@ export class ErrorBoundary extends Component<
       errorInfo.componentStack
     )
 
+    this.clearQuiet() // the retry that just rendered did not hold
     this.scheduleRetry()
 
     // Call optional error callback
@@ -70,6 +71,14 @@ export class ErrorBoundary extends Component<
   // that doubles with each failure in a row.
   private failures = 0
   private retryTimer: TimerHandle | null = null
+  // A retry that renders for the longest pause without a new throw ends the series: a throw hours later is a
+  // new fault and waits the first pause again.
+  private quietTimer: TimerHandle | null = null
+
+  private clearQuiet(): void {
+    if (this.quietTimer !== null) productionClock.clearTimeout(this.quietTimer)
+    this.quietTimer = null
+  }
 
   private scheduleRetry(): void {
     if (this.retryTimer !== null) return
@@ -82,11 +91,17 @@ export class ErrorBoundary extends Component<
   componentWillUnmount(): void {
     if (this.retryTimer !== null) productionClock.clearTimeout(this.retryTimer)
     this.retryTimer = null
+    this.clearQuiet()
   }
 
   private handleRetry = (): void => {
     if (this.retryTimer !== null) productionClock.clearTimeout(this.retryTimer)
     this.retryTimer = null
+    this.clearQuiet()
+    this.quietTimer = productionClock.setTimeout(() => {
+      this.quietTimer = null
+      this.failures = 0
+    }, RECOVERY_PAUSE_MAX_MS)
     this.setState({ hasError: false, error: null })
   }
 

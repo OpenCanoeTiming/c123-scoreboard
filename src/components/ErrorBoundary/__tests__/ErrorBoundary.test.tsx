@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import type React from 'react'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, act } from '@testing-library/react'
@@ -385,6 +386,44 @@ describe('ErrorBoundary: recovers without a person', () => {
     for (let i = 1; i < gaps.length; i++) expect(gaps[i]).toBeGreaterThanOrEqual(gaps[i - 1])
     expect(gaps[gaps.length - 1]).toBeGreaterThan(gaps[0])
     expect(attempts[0]).toBeGreaterThanOrEqual(2) // not at once
+  })
+
+  it('starts again at the first pause when a throw comes after a long quiet time', () => {
+    let poke = () => {}
+    function Pokable() {
+      const [, setN] = useState(0)
+      useEffect(() => {
+        poke = () => setN((n) => n + 1)
+      }, [])
+      if (broken) throw new Error('flaky')
+      return <div data-testid="child-content">ok</div>
+    }
+    render(
+      <ErrorBoundary>
+        <Pokable />
+      </ErrorBoundary>
+    )
+    // three failures in a row: the pauses grow to 5 s, 10 s, 20 s
+    act(() => {
+      vi.advanceTimersByTime(5_000 + 10_000)
+    })
+    broken = false
+    act(() => {
+      vi.advanceTimersByTime(20_000)
+    })
+    expect(screen.getByTestId('child-content')).toBeInTheDocument()
+
+    act(() => {
+      vi.advanceTimersByTime(10 * 60_000) // the board renders quietly
+    })
+    broken = true
+    act(() => poke()) // a later, unrelated throw
+    expect(screen.getByTestId('error-boundary')).toBeInTheDocument()
+    broken = false
+    act(() => {
+      vi.advanceTimersByTime(5_000)
+    })
+    expect(screen.getByTestId('child-content')).toBeInTheDocument()
   })
 
   it('stops retrying when it is unmounted', () => {

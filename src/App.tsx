@@ -258,7 +258,8 @@ function App() {
   return (
     <ClockProvider clock={productionClock}>
       <LayoutProvider>
-        {/* The view-model runs above the two area boundaries; nobody is at an unattended board to reload it */}
+        {/* Last resort, for what the board's own boundary (in BoardProvider) cannot catch, such as a socket
+            that refuses the address: the operator sees the error card, not a blank page */}
         <ErrorBoundary componentName="Board">
           <AppRoot />
         </ErrorBoundary>
