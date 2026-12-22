@@ -14,12 +14,18 @@ export interface ClubSwitches {
   showNation: boolean
 }
 
-const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
-
 /** The characters a reader sees count: a letter with a combining mark is one, not two. */
+function characters(text: string): string[] {
+  // Built when first needed; a browser without Intl.Segmenter counts code points instead
+  if (typeof Intl.Segmenter === 'function') {
+    return Array.from(new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(text), (s) => s.segment)
+  }
+  return Array.from(text)
+}
+
 function cut(club: string): string {
-  const chars = Array.from(segmenter.segment(club), (s) => s.segment)
-  return chars.length > CLUB_CHARS ? chars.slice(0, CLUB_CHARS - 1).join('') + '…' : club
+  const chars = characters(club)
+  return chars.length > CLUB_CHARS ? chars.slice(0, CLUB_CHARS - 1).join('') + '\u2026' : club
 }
 
 export function clubCell(club: string, nation: string, switches: ClubSwitches): string {
