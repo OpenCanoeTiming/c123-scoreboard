@@ -65,7 +65,7 @@ export interface ResultRowView {
   runs: { first: TimeCellView; second: TimeCellView; better: 1 | 2 | null } | null
   /** The row of the athlete who just finished */
   highlighted: boolean
-  /** Judges are still entering this result. Not rendered yet (#170, choice 1). */
+  /** Judges are still entering this result: the rank, the penalty and the time pulse. */
   provisional: boolean
 }
 
@@ -87,6 +87,8 @@ export interface OnCourseRowView {
 export interface FeaturedRowView extends OnCourseRowView {
   /** The athlete has just finished or left the course */
   departing: boolean
+  /** A finished outcome that is not final yet: its penalty and time pulse. Never true while the athlete runs. */
+  provisional: boolean
 }
 
 /** Which parts of the board are shown. */

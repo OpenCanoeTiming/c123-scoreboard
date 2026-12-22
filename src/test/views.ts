@@ -36,7 +36,7 @@ export function onCourseRow(overrides: Partial<OnCourseRowView> = {}): OnCourseR
 }
 
 export function featuredRow(overrides: Partial<FeaturedRowView> = {}): FeaturedRowView {
-  return { ...onCourseRow(), departing: false, ...overrides }
+  return { ...onCourseRow(), departing: false, provisional: false, ...overrides }
 }
 
 /** A time cell with its penalty. */

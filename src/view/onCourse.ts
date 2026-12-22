@@ -87,6 +87,7 @@ function toFeatured(state: StoreState, attempt: Attempt, departing: boolean, pol
     time,
     racing: isRunning(attempt),
     departing,
+    provisional: attempt.outcome.state === 'known' && attempt.outcome.value.kind === 'duration' && attempt.outcome.provisional,
   }
 }
 
