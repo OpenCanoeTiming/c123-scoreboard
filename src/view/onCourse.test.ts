@@ -90,6 +90,7 @@ describe('a finish (slalom-finish)', () => {
       time: '107',
       racing: true,
       departing: false,
+      provisional: false,
     })
     expect(b.view().resultsScroll).toEqual({ highlightBib: null, someoneRacing: true })
   })
@@ -348,5 +349,29 @@ describe('?category= pins the featured row (slalom-category-pinned)', () => {
     expect(b.view().featured).toMatchObject({ bib: '11', departing: true })
     expect(b.view('K1M').featured).toMatchObject({ bib: '2', racing: true })
     expect(b.view('K1M').title.category).toBe('K1M')
+  })
+})
+
+describe('a finished outcome that is not final (provisional pulse)', () => {
+  /** The same state with the outcome of the attempt of `bib` marked provisional, as the contract delivers it. */
+  function withProvisionalOutcome(b: Board, bib: string) {
+    const state = b.h.state
+    const attempts = Object.fromEntries(
+      Object.entries(state.attempts).map(([id, a]) => [id, a.bib === bib ? { ...a, outcome: { ...a.outcome, provisional: true } } : a])
+    )
+    return selectBoardView({ ...state, attempts }, displayPolicy, b.h.clock, { category: null, lifetimes: emptyLifetimes })
+  }
+
+  it('the featured row of a finisher whose duration is provisional is provisional; a final one is not', () => {
+    const b = board('slalom-finish')
+    b.steps(4)
+    expect(b.view().featured).toMatchObject({ bib: '2', racing: false, provisional: false })
+    expect(withProvisionalOutcome(b, '2').featured).toMatchObject({ bib: '2', racing: false, provisional: true })
+  })
+
+  it('an athlete still running is never provisional, even when the outcome carries the flag', () => {
+    const b = board('slalom-finish')
+    b.steps(3)
+    expect(withProvisionalOutcome(b, '2').featured).toMatchObject({ bib: '2', racing: true, provisional: false })
   })
 })
