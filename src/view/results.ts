@@ -26,7 +26,7 @@ function emptyCell(kind: 'missing' | 'none'): TimeCellView {
   return { kind, text: kind === 'missing' ? '-' : '', penalty: '', penaltyKind: 'clear', penaltyLarge: false, underReview: false }
 }
 
-/** A run's own outcome as a cell. A Cross `ordinal` has no time to show (no Cross view, #170 choice 13). */
+/** A run's own outcome as a cell. A Cross `ordinal` has no time to show (the board has no Cross view). */
 function outcomeCell(outcome: Outcome | null, underReview: boolean, policy: DisplayPolicy): TimeCellView {
   if (outcome === null) return emptyCell('none') // an untimed row: placement, no time (L70)
   switch (outcome.kind) {

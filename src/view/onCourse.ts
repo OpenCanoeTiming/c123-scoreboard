@@ -1,19 +1,19 @@
 /**
  * The on-course side of the board (CONTRACTS §2.6, §7.1; CLIENT-OBLIGATIONS L62-L64, L67, L75, L77, L96,
- * L145, L161, L167-L169; c123-scoreboard#170, choices 3, 7, 8, 10, 11).
+ * L145, L161, L167-L169).
  *
  * The on-course set is upstream's list, in the server's order. Who the board counts as on course is its
  * own policy on top of it:
  * - an Attempt of the set whose run has not ended: not finished, no mark, not `left-without-finish`
  *   (the last leaves the row at once, with no label), and not `at-start` (the start queue is not on
- *   course, #182);
+ *   course);
  * - a finisher for `finishedGraceMs` from the receipt of its finish, listed or not: never from the
  *   Attempt leaving the set, which is upstream's closure.
  *
  * The featured row: the latest finisher for `finishDisplayMs`; else the first Attempt counted on course;
  * else, for `departingMs`, an athlete whose run on course ended in a mark. Time and penalty are shown as
- * delivered and never ticked; a running time is running time plus penalties (R-29, #200); with `?category=` every part of it considers only Attempts of the pinned
- * class (#182); gate penalties come from `gates`, a gate not judged (`null`) shows nothing.
+ * delivered and never ticked; a running time is running time plus penalties (R-29); with `?category=` every part of it considers only Attempts of the pinned
+ * class; gate penalties come from `gates`, a gate not judged (`null`) shows nothing.
  */
 import type { Attempt, Gate, Observed } from '@opencanoetiming/c123-contract'
 import type { StoreState } from '../store/store'

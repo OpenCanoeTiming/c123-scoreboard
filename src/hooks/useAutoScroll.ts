@@ -258,7 +258,7 @@ export function useAutoScroll(config: AutoScrollConfig = {}): UseAutoScrollRetur
       // scrollIntoView walks up and scrolls EVERY scrollable ancestor — and
       // `overflow: hidden` ancestors (#root, .layout) are still scrollable
       // programmatically, so it drags the whole scoreboard out of the viewport
-      // with no way back. See issue #128.
+      // with no way back.
       const maxScroll = container.scrollHeight - container.clientHeight
       const centered =
         highlightedRow.offsetTop - (container.clientHeight - highlightedRow.offsetHeight) / 2

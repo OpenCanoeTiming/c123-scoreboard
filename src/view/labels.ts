@@ -6,14 +6,14 @@ import type { Phase } from '@opencanoetiming/c123-contract'
 import type { DisplayPolicy, NoResultStatus } from './displayPolicy'
 
 /**
- * The run label of the title (#170, choice 5): the label of the `format` token, else the token verbatim,
+ * The run label of the title: the label of the `format` token, else the token verbatim,
  * paired or not (DERIVATIONS §9, CONTRACTS §2.4). The organiser's `title` is not the on-site run label.
  */
 export function runLabel(phase: Phase, policy: DisplayPolicy): string {
   return policy.runLabel[phase.format] ?? phase.format
 }
 
-/** The mark of a no-result outcome (#170, choice 4). */
+/** The mark of a no-result outcome. */
 export function noResultLabel(status: NoResultStatus, policy: DisplayPolicy): string {
   return policy.noResultMark[status] ?? status
 }

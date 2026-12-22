@@ -51,6 +51,7 @@ The board consumes the on-site contract (CONTRACTS §7) and nothing else: transp
 3. **Render, never interpret** — show what the contract delivers (`status`, `placement`, `Standing`, the on-course set); detect no finish, parse no gate string, merge nothing (ADR-002).
 4. **No direct timers** — `setTimeout`, `setInterval`, `requestAnimationFrame`, `Date.now`, `performance.now` are lint errors in all of `src/` except `src/clock/` and tests; use the `Clock` (CLIENT-OBLIGATIONS L120).
 5. **No interpretation logic, no tier-1 tests of it** — finish, gates, rank and run merging are the server's; the board imports none (guards: `src/__tests__/legacyProducerGone.test.ts`, `src/components/__tests__/importBoundary.test.ts`).
+6. **Comments and test names say why, in words** — a ruling (R-nn) or a section of `docs/arch` may be named where it is the reason; never an issue number, a pull request number or a review round.
 
 ---
 
