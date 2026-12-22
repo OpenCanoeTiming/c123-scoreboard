@@ -237,17 +237,22 @@ export function startTransport(o: TransportOptions): () => void {
           buffer.set(msg.seq, msg)
           return
         }
+        let next: StoreState
         try {
-          held = applyMessage(held!, msg)
+          next = applyMessage(held!, msg)
         } catch {
           return unusable('apply threw', msg.type, msg.seq)
         }
-        o.onState(held)
-        if (held.rehydrationNeeded) {
-          // another event (§7.2): the store dropped everything; repeat the whole handshake
+        if (next.rehydrationNeeded) {
+          // another event (§7.2): the store dropped everything. Nothing is published from it; what the board
+          // holds stays, marked stale, until the repeated handshake ends.
           drop()
+          dead()
           connect()
+          return
         }
+        held = next
+        o.onState(held)
       },
       close() {
         if (current()) failed()
