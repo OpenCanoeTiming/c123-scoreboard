@@ -397,6 +397,22 @@ describe('transport: event.changed naming another eventId (§7.2)', () => {
     expect(t.statuses[t.statuses.length - 1]).toBe('live')
   })
 
+  it('publishes nothing and leaves live when another event arrives on a hydrated connection', async () => {
+    const routes = eventRoutes()
+    const t = setup(routes)
+    t.socket().on.open()
+    await settle()
+    expect(t.statuses[t.statuses.length - 1]).toBe('live')
+    const published = t.states.length
+
+    t.send(autumn(60))
+    await settle()
+
+    // the emptied store is not shown as live: the old event stays, marked stale, until the new handshake ends
+    expect(t.states).toHaveLength(published)
+    expect(t.statuses[t.statuses.length - 1]).toBe('stale')
+  })
+
   it('runs the handshake again when another event arrives while the first hydration is still reading', async () => {
     const t = setup()
     t.socket().on.open()
