@@ -4,7 +4,7 @@ import { openFixture } from './helpers/fixture'
 /**
  * Scaled ledwall (?type=ledwall&displayRows=N): the whole board must fit the
  * viewport. The last of the N result rows ends inside the viewport and the
- * page does not scroll (issue #131).
+ * page does not scroll.
  */
 const viewports = [
   { name: 'ledwall viewport', width: 768, height: 384 },
@@ -47,7 +47,7 @@ for (const vp of viewports) {
 }
 
 /**
- * The scale does not change between "no result yet" and the first result (issue #197): with
+ * The scale does not change between "no result yet" and the first result: with
  * displayRows=N the empty results list takes the same N-row height as a filled one.
  */
 test('displayRows=4 scale is the same with an empty and with a filled results list', async ({ page }) => {

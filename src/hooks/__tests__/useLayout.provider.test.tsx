@@ -4,7 +4,7 @@ import { ClockProvider } from '@/clock/clockContext'
 import { createFakeClock, type FakeClock } from '@/clock/fakeClock'
 import { useLayout, LayoutProvider, type LayoutConfig } from '../useLayout'
 
-// c123-scoreboard#217: the board computes its layout once; every component reads the same value.
+// The board computes its layout once; every component reads the same value.
 
 let clock: FakeClock
 const seen: LayoutConfig[][] = []

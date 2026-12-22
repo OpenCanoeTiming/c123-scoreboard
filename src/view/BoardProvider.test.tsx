@@ -11,7 +11,7 @@ import { useBoardView } from './useBoardView'
 // Tier 3 on the DOM (TEST-ARCHITECTURE §3.3): the harness feeds the first synthetic fixture through the
 // store, BoardProvider turns it into a BoardView, and the same components the legacy path uses render it.
 // The rows are the Standing's, in its delivered order, with its rank; the featured row is the first of
-// the server's on-course order (c123-scoreboard#170, choice 10).
+// the server's on-course order.
 
 const FIXTURE = resolve(process.cwd(), 'tests/fixtures/synthetic/slalom-k1m-one-run.json')
 const OFFSET = 37_000
@@ -88,7 +88,7 @@ describe('walking skeleton: fixture -> store -> BoardView -> components (tier 3)
   })
 })
 
-// The display lifetimes end on a Clock tick, with no new data (CLIENT-OBLIGATIONS L121; c123-scoreboard#162).
+// The display lifetimes end on a Clock tick, with no new data (CLIENT-OBLIGATIONS L121).
 describe('BoardProvider re-evaluates the lifetimes on a Clock tick (tier 3)', () => {
   const FINISH = resolve(process.cwd(), 'tests/fixtures/synthetic/slalom-finish.json')
 
@@ -128,8 +128,8 @@ describe('BoardProvider re-evaluates the lifetimes on a Clock tick (tier 3)', ()
   })
 })
 
-// The board keeps the race just finished until the next race's first start (c123-scoreboard#192; RULINGS
-// R-28, CLIENT-OBLIGATIONS L73, c123-scoreboard#170 choice 9): it remembers the Phase it last chose from the
+// The board keeps the race just finished until the next race's first start (RULINGS
+// R-28, CLIENT-OBLIGATIONS L73): it remembers the Phase it last chose from the
 // on-course set and keeps it while that set is empty. A deleted Phase, or a board with no memory, falls back
 // to the most recently changed Standing.
 describe('BoardProvider keeps the finished race until the next start (tier 3)', () => {

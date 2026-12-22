@@ -5,7 +5,7 @@ import { ClockProvider, useClock } from './clockContext'
 import { createFakeClock } from './fakeClock'
 import { productionClock } from './productionClock'
 
-// The presentation layer takes its Clock from context (CLIENT-OBLIGATIONS L120, #163).
+// The presentation layer takes its Clock from context (CLIENT-OBLIGATIONS L120).
 
 describe('ClockContext', () => {
   it('hands the provider\'s Clock to the hooks below it', () => {

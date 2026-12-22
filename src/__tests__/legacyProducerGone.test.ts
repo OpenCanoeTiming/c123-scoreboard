@@ -1,5 +1,5 @@
 /**
- * Legacy producer guard (#168).
+ * Legacy producer guard.
  *
  * The server delivers finishes, gates and runs (ADR-002); the board renders
  * them. This test fails when the legacy producer comes back:

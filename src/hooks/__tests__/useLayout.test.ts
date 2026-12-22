@@ -8,7 +8,7 @@ import { useLayout, LayoutProvider } from '../useLayout'
 
 // Time comes from the injected fake Clock (no global fake timers).
 let clock: FakeClock
-// The same tests run against the bare hook and under the LayoutProvider (#217).
+// The same tests run against the bare hook and under the LayoutProvider.
 let underProvider = false
 function renderHook<T, P = undefined>(cb: (props: P) => T, options?: { initialProps?: P }) {
   const wrapper = ({ children }: { children: ReactNode }) =>

@@ -4,12 +4,12 @@ import App from '@/App'
 import { createFakeClock } from '@/clock/fakeClock'
 import { startClientChannel, type ClientPage } from '@/config/clientChannel'
 
-// c123-scoreboard#200 part 3: `customTitle` replaces the event name in the title, per board, as on the legacy
+// `customTitle` replaces the event name in the title, per board, as on the legacy
 // board; the category and run label stay. The path under test is ConfigPush on `/ws/client` -> the page URL it
 // writes (the page reloads on it) -> the title the reloaded board renders.
 
 // The board appears once its fixture has loaded (a dynamic import, as long as the machine takes). The tests wait
-// for the title itself; this limit only bounds a board that never comes, so a slow machine cannot fail a test (#211).
+// for the title itself; this limit only bounds a board that never comes, so a slow machine cannot fail a test.
 configure({ asyncUtilTimeout: 30_000 })
 vi.setConfig({ testTimeout: 40_000 })
 

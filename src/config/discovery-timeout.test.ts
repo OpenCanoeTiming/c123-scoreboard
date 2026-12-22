@@ -3,7 +3,7 @@ import { createFakeClock } from '../clock/fakeClock'
 import { discoverC123Server, getServerInfo, isServerAlive, probeServer } from './discovery-client'
 
 // The discovery probes time out on the injected Clock, never on AbortSignal.timeout (TEST-ARCHITECTURE §5;
-// CLIENT-OBLIGATIONS L120; c123-scoreboard#201). The probe values are unchanged: 200 ms for a scan, 3 s for
+// CLIENT-OBLIGATIONS L120). The probe values are unchanged: 200 ms for a scan, 3 s for
 // a cached or explicit server (the callers pass them), and 1 s for getServerInfo.
 
 /** A fetch that never answers and rejects when its signal aborts, as the browser's does. */
@@ -75,7 +75,7 @@ describe('discovery probes time out on the injected Clock', () => {
   }
 })
 
-// c123-scoreboard#209: a localStorage that throws must not reject discovery; the cache is skipped, as in every other access.
+// A localStorage that throws must not reject discovery; the cache is skipped, as in every other access.
 describe('discoverC123Server with a localStorage that throws', () => {
   it('skips the cache and goes on to the scan', async () => {
     vi.stubGlobal('localStorage', {

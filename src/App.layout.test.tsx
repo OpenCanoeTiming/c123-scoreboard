@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, configure, render, screen } from '@testing-library/react'
 import App from '@/App'
 
-// c123-scoreboard#217: the whole board adds one resize listener, not one per component that reads the layout.
+// The whole board adds one resize listener, not one per component that reads the layout.
 configure({ asyncUtilTimeout: 30_000 })
 vi.setConfig({ testTimeout: 40_000 })
 

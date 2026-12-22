@@ -327,7 +327,7 @@ describe('withErrorBoundary HOC', () => {
   })
 })
 
-// c123-scoreboard#209: the board runs unattended, so an error caught by the boundary ends by itself.
+// The board runs unattended, so an error caught by the boundary ends by itself.
 describe('ErrorBoundary: recovers without a person', () => {
   let renders = 0
   let broken = true

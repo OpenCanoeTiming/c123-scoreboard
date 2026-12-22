@@ -1,5 +1,5 @@
 /**
- * View seam guard (#157).
+ * View seam guard.
  *
  * Components render a BoardView read through useBoardView(). They must not
  * reach past the seam into the legacy data path: the legacy types, the

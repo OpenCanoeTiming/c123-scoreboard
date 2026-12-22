@@ -13,11 +13,11 @@ import {
 import { emptyLifetimes, observeLifetimes, type Lifetimes } from './lifetimes'
 import { selectBoardView } from './selectBoardView'
 
-// Tier 3 on the BoardView (TEST-ARCHITECTURE §3.3, §5): the on-course side and the display lifetimes
-// (c123-scoreboard#162). Synthetic fixtures through the harness; every lifetime is asserted after a step
+// Tier 3 on the BoardView (TEST-ARCHITECTURE §3.3, §5): the on-course side and the display lifetimes.
+// Synthetic fixtures through the harness; every lifetime is asserted after a step
 // or after advancing the fake Clock alone, at deadline + TICK_PERIOD_MS. CLIENT-OBLIGATIONS at 1db1a33:
 // L38-L40, L62-L64, L67, L75, L77, L81, L96, L114, L116, L117, L121, L126, L129, L145, L161, L167-L169.
-// Display defaults: c123-scoreboard#170, rows 3, 7, 8, 10, 11; c123-server#309 (no smoothing).
+// A withdrawn finish is shown and withdrawn as stated, with no smoothing.
 
 const DIR = resolve(process.cwd(), 'tests/fixtures/synthetic')
 const OFFSET = 43_000
@@ -59,7 +59,7 @@ function board(name: string): Board {
 
 const rowOf = (v: ReturnType<typeof selectBoardView>, bib: string) => v.rows.find((r) => r.bib === bib)
 
-describe('display policy: the four lifetimes and the tick (#170, row 8)', () => {
+describe('display policy: the four lifetimes and the tick', () => {
   it('8 s on top, 5 s on course, 5 s highlight, 3 s departing; the tick period at most 1 s', () => {
     expect([FINISH_DISPLAY_DURATION, FINISHED_GRACE_PERIOD, HIGHLIGHT_DURATION, DEPARTING_TIMEOUT]).toEqual([8000, 5000, 5000, 3000])
     expect(TICK_PERIOD_MS).toBeGreaterThan(0)
@@ -213,7 +213,7 @@ describe('a mark while on course (slalom-mark-on-course)', () => {
   })
 })
 
-describe('a finish the on-course stream contradicts (slalom-finish-contradicted; c123-server#309)', () => {
+describe('a finish the on-course stream contradicts (slalom-finish-contradicted)', () => {
   it('the false finish is shown as stated: on top, highlighted, and the leader at once', () => {
     const b = board('slalom-finish-contradicted')
     b.steps(4)
@@ -307,7 +307,7 @@ describe('a split hold (slalom-split-hold)', () => {
   })
 })
 
-// c123-scoreboard#182, #170 rows 9 and 10: the start queue is not on course; ?category= pins the featured row.
+// The start queue is not on course; ?category= pins the featured row.
 describe('an athlete at the start (slalom-athlete-at-start)', () => {
   it('is not featured and does not choose the Phase while nobody is running', () => {
     const b = board('slalom-athlete-at-start')
