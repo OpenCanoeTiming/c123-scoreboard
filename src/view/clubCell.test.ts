@@ -51,4 +51,15 @@ describe('club width rule', () => {
   it('the cut applies to the club only, the nation after it stays whole', () => {
     expect(clubCell('Kanoe Pardubice z.s.', 'CZE', on)).toBe('Kanoe Par… · CZE')
   })
+
+  it('counts what a reader sees as a character: a club written with combining marks is not cut early', () => {
+    // "Česky Klub" with the caron as a combining mark is 10 characters seen, 11 UTF-16 units
+    const club = 'C\u030Cesky Klub'
+    expect(club.length).toBe(11)
+    expect(clubCell(club, '', { showClub: true, showNation: false })).toBe(club)
+  })
+
+  it('a longer club with combining marks is cut after 9 characters seen, never inside one', () => {
+    expect(clubCell('C\u030Cesky Kluby', '', { showClub: true, showNation: false })).toBe('C\u030Cesky Klu\u2026')
+  })
 })
