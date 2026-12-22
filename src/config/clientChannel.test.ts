@@ -269,3 +269,23 @@ describe('client channel: reconnection on the Clock', () => {
     t.stop()
   })
 })
+
+describe('client channel: club and nation switches', () => {
+  it('writes showClub and showNation into the page URL, as the board reads its other parameters', () => {
+    const t = setup('http://board.local/?server=scoreboard-host')
+    t.push({ showClub: true, showNation: false })
+    const url = new URL(t.navigations[0]!)
+    expect(url.searchParams.get('showClub')).toBe('true')
+    expect(url.searchParams.get('showNation')).toBe('false')
+    t.stop()
+  })
+
+  it('a push without them (unset on the server) leaves the board on its default, both off', () => {
+    const t = setup('http://board.local/?server=scoreboard-host&showClub=true&showNation=true')
+    t.push({ type: 'vertical' })
+    const url = new URL(t.navigations[0]!)
+    expect(url.searchParams.has('showClub')).toBe(false)
+    expect(url.searchParams.has('showNation')).toBe(false)
+    t.stop()
+  })
+})
