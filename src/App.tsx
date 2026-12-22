@@ -258,7 +258,11 @@ function App() {
   return (
     <ClockProvider clock={productionClock}>
       <LayoutProvider>
-        <AppRoot />
+        {/* Last resort, for what the board's own boundary (in BoardProvider) cannot catch, such as a socket
+            that refuses the address: the operator sees the error card, not a blank page */}
+        <ErrorBoundary componentName="Board">
+          <AppRoot />
+        </ErrorBoundary>
       </LayoutProvider>
     </ClockProvider>
   )
