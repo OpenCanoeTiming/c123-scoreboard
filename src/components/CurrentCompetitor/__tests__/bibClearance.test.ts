@@ -26,13 +26,18 @@ describe.each(['vertical', 'ledwall'])('%s on-course row', (layout) => {
     expect(firstTrack).not.toMatch(/^\d+px$/)
   })
 
-  it('ch is measured in the bib font: the row has the font size the cells have', () => {
+  it('ch is measured in the font the bib is drawn in: the row has the bib font family and size', () => {
+    expect(decl(row, 'font-family')).toBe(decl(rule('.bib'), 'font-family'))
     expect(decl(row, 'font-size')).toBe(decl(rule(`.row.${layout} > div`), 'font-size'))
   })
 
-  it('the bib starts clear of the marker, which ends 17px from the row edge', () => {
+  it('the marker keeps the font it has: the row font does not change its glyph', () => {
+    expect(decl(rule('.runningIndicator'), 'font-family')).toBe('var(--font-family-primary)')
+  })
+
+  it('the bib starts clear of the marker, which ends 19px from the row edge, with 4px to spare', () => {
     const left = Number(decl(rule(`.row.${layout} > .bib`), 'padding').split(/\s+/)[3]?.replace('px', ''))
-    expect(left).toBeGreaterThanOrEqual(18)
+    expect(left).toBeGreaterThanOrEqual(23)
   })
 
   it('the column holds the three digits and the clearance', () => {

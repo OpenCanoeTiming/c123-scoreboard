@@ -36,7 +36,8 @@ describe('single-run vertical row: the time column fits the widest time', () => 
     expect(time).not.toMatch(/^\d+px$/)
   })
 
-  it('ch is measured in the font the time is drawn in: the row has the time font size', () => {
+  it('ch is measured in the font the time is drawn in: the row has the time font family and size', () => {
+    expect(decl(row, 'font-family')).toBe(decl(rule('.runTime'), 'font-family'))
     expect(decl(row, 'font-size')).toBe('var(--result-time-size)')
     expect(decl(rule('.runTime'), 'font-size')).toBe('var(--result-time-size)')
   })
