@@ -53,6 +53,7 @@
   position: absolute;
   left: 5px;
   color: var(--color-accent-yellow);
+  font-family: var(--font-family-primary);
   font-size: 14px;
   text-shadow: 0 0 5px rgba(255, 196, 0, 0.7);
   animation: pulseGlyph 1.5s infinite;
@@ -167,9 +168,11 @@
 
 /* === VERTICAL LAYOUT === */
 .row.vertical {
-  /* The first column is sized in ch of the bib font (the row has it) for three digits; the bib starts right of the
-     running marker */
+  /* The first column is sized for three digits plus the clearance of the running marker. ch is taken from the
+     row's own font, so the row has the font the bib is drawn in (the mono face; the cells that use another set
+     their own) */
   grid-template-columns: calc(3ch + 24px) minmax(200px, 1fr) minmax(100px, auto) 160px;
+  font-family: var(--font-family-mono);
   font-size: 32px;
   height: 54px;
   margin: 8px 0;
@@ -181,7 +184,8 @@
 }
 
 .row.vertical > .bib {
-  padding: 0 4px 0 18px;
+  padding: 0 0 0 23px;
+  text-align: left;
 }
 
 .row.vertical .gatePenalty {
@@ -194,6 +198,7 @@
 /* === LEDWALL LAYOUT === */
 .row.ledwall {
   grid-template-columns: calc(3ch + 24px) minmax(200px, 1fr) minmax(100px, auto) 100px 45px;
+  font-family: var(--font-family-mono);
   font-size: 36px;
   height: 60px;
   background-color: rgba(51, 102, 153, 0.2);
@@ -215,7 +220,8 @@
 }
 
 .row.ledwall > .bib {
-  padding: 0 4px 0 18px;
+  padding: 0 0 0 23px;
+  text-align: left;
 }
 
 .row.ledwall .total {

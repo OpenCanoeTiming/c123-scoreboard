@@ -323,9 +323,11 @@
    ============================================================================ */
 
 .row.singleRunVertical {
-  /* The time column is sized in ch of the time font (the row has it) for six characters, plus the badge, the gap
-     between them and the cell's paddings, so a time of 100 s or more does not run out of it into the name cell */
+  /* The time column is sized for six characters plus the badge, the gap between them and the cell's paddings, so
+     a time of 100 s or more does not run out of it into the name cell. ch is taken from the row's own font, so
+     the row has the font the time is drawn in (the mono face; the cells that use another set their own) */
   grid-template-columns: 60px 45px 1fr calc(6ch + 60px) 120px;
+  font-family: var(--font-family-mono);
   font-size: var(--result-time-size);
   gap: var(--spacing-sm);
   padding-right: 10px;
