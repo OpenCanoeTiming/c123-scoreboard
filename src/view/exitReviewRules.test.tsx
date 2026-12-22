@@ -9,8 +9,9 @@ import { emptyLifetimes } from './lifetimes'
 import { selectBoardView } from './selectBoardView'
 import { useBoardView } from './useBoardView'
 
-// Tests for the eight rules that an earlier exit review found broken in the code without any test failing. Each one is held by a synthetic fixture in which the rule decides
-// something the other rules do not. CLIENT-OBLIGATIONS L41, L62, L73, L86, L121; RULINGS R-28.
+// Tests for eight rules that could be broken in the code without any test failing (an exit review broke each on
+// purpose and no test caught it). Each one is held by a synthetic fixture in which the rule decides something the
+// other rules do not. CLIENT-OBLIGATIONS L41, L62, L73, L86, L121; RULINGS R-28.
 
 const DIR = resolve(process.cwd(), 'tests/fixtures/synthetic')
 const OFFSET = 41_000

@@ -17,7 +17,9 @@ import { selectBoardView } from './selectBoardView'
 // Synthetic fixtures through the harness; every lifetime is asserted after a step
 // or after advancing the fake Clock alone, at deadline + TICK_PERIOD_MS. CLIENT-OBLIGATIONS at 1db1a33:
 // L38-L40, L62-L64, L67, L75, L77, L81, L96, L114, L116, L117, L121, L126, L129, L145, L161, L167-L169.
-// A withdrawn finish is shown and withdrawn as stated, with no smoothing.
+// Display defaults covered: leaving without a finish goes off the on-course row at once; the running time is shown as
+// delivered; the four lifetimes; the featured row is the first of the server's on-course order; a withdrawn finish is
+// shown and withdrawn as stated, with no smoothing.
 
 const DIR = resolve(process.cwd(), 'tests/fixtures/synthetic')
 const OFFSET = 43_000
