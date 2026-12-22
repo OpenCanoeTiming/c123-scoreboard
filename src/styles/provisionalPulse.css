@@ -2,7 +2,8 @@
  * A value that is not final yet pulses: brightness between full and about half, nothing moves or resizes.
  * It is opacity on the value itself, so it multiplies with the board-wide dim without a connection (a
  * brightness effect on the board wrapper) instead of replacing it.
- * The global reduced-motion rule in reset.css stops it like every other animation.
+ * The global reduced-motion rule in reset.css stops it like every other animation, so under that setting a
+ * fixed lower opacity marks the value instead.
  */
 @keyframes provisionalPulse {
   0%,
@@ -16,4 +17,10 @@
 
 .provisional-pulse {
   animation: provisionalPulse 1.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .provisional-pulse {
+    opacity: 0.7;
+  }
 }
