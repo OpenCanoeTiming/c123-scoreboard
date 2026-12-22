@@ -258,7 +258,10 @@ function App() {
   return (
     <ClockProvider clock={productionClock}>
       <LayoutProvider>
-        <AppRoot />
+        {/* The view-model runs above the two area boundaries; nobody is at an unattended board to reload it */}
+        <ErrorBoundary componentName="Board">
+          <AppRoot />
+        </ErrorBoundary>
       </LayoutProvider>
     </ClockProvider>
   )

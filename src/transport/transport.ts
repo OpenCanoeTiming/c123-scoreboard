@@ -202,6 +202,12 @@ export function startTransport(o: TransportOptions): () => void {
               failed()
               return
             }
+            if (state.rehydrationNeeded) {
+              // another event arrived inside the handshake (§7.2): the store dropped everything, so repeat it
+              drop()
+              connect()
+              return
+            }
             buffer = null
             held = state
             o.onState(state)

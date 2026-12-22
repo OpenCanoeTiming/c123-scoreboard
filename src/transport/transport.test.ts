@@ -397,6 +397,25 @@ describe('transport: event.changed naming another eventId (§7.2)', () => {
     expect(t.statuses[t.statuses.length - 1]).toBe('live')
   })
 
+  it('runs the handshake again when another event arrives while the first hydration is still reading', async () => {
+    const t = setup()
+    t.socket().on.open()
+    t.send(autumn(60)) // buffered: the snapshot is not back yet
+    await settle()
+
+    // the buffered frame emptied the store: the board must not report live on it
+    expect(t.statuses).not.toContain('live')
+    expect(t.states.some((s) => s.event === null && s.rehydrationNeeded)).toBe(false)
+    expect(t.sockets).toHaveLength(2)
+
+    t.socket().on.open()
+    await settle()
+    expect(t.log.filter((l) => l === 'GET /api/events/current')).toHaveLength(2)
+    expect(t.last().event).not.toBeNull()
+    expect(t.last().rehydrationNeeded).toBe(false)
+    expect(t.statuses[t.statuses.length - 1]).toBe('live')
+  })
+
   it('hydrates the configured event when it arrives after the "no event yet" start', async () => {
     const routes: Record<string, Route> = {
       '/api/events/current': { status: 404, body: { error: { code: 'event-not-found', message: 'none yet' } } },
