@@ -67,6 +67,11 @@ function attemptsByEntry(state: StoreState, phaseId: string | null): Map<string,
   return byEntry
 }
 
+/** The Attempt behind a Standing entry has finished: its outcome is a result, not pending or a running time. */
+function hasResult(outcome: Outcome | null): boolean {
+  return outcome !== null && outcome.kind !== 'pending' && outcome.kind !== 'running'
+}
+
 function baseRow(state: StoreState, e: StandingEntry, result: TimeCellView): ResultRowView {
   return {
     bib: e.bib,
@@ -76,7 +81,8 @@ function baseRow(state: StoreState, e: StandingEntry, result: TimeCellView): Res
     behind: e.behindSeconds ? `+${seconds(e.behindSeconds)}` : '',
     runs: null,
     highlighted: false, // set by the highlight lifetime (onCourse.ts)
-    provisional: e.provisional,
+    // Provisional by the carry from run 1 while the run is still going: nothing pulses before the finish.
+    provisional: e.provisional && hasResult(e.result),
   }
 }
 

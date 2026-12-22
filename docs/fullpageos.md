@@ -64,6 +64,10 @@ Set the `DISPLAY_ORIENTATION` value:
 DISPLAY_ORIENTATION=left
 ```
 
+### Reduce motion
+
+Keep the operating system's "reduce motion" setting off on a display computer (kiosk and remote-desktop setups can turn it on). With it on, the board switches off all animation and a value that is not final yet is shown at a fixed lower opacity instead of pulsing.
+
 ### Low-memory optimization
 
 On RPis with limited RAM (e.g. Pi 3 A+ with 512 MB), Chromium's memory check may prevent the browser from starting:

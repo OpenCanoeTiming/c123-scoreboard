@@ -65,7 +65,7 @@ export interface ResultRowView {
   runs: { first: TimeCellView; second: TimeCellView; better: 1 | 2 | null } | null
   /** The row of the athlete who just finished */
   highlighted: boolean
-  /** Judges are still entering this result: the rank, the penalty and the time pulse. */
+  /** The run has finished and judges are still entering its result: the rank, the penalty and the time pulse. */
   provisional: boolean
 }
 
