@@ -323,9 +323,19 @@
    ============================================================================ */
 
 .row.singleRunVertical {
-  grid-template-columns: 60px 45px 1fr 150px 120px;
+  /* The time column is sized for six characters plus the badge, the gap between them and the cell's paddings, so
+     a time of 100 s or more does not run out of it into the name cell. ch is taken from the row's own font, so
+     the row has the font the time is drawn in (the mono face; the cells that use another set their own) */
+  grid-template-columns: 60px 45px 1fr calc(6ch + 60px) 120px;
+  font-family: var(--font-family-mono);
+  font-size: var(--result-time-size);
   gap: var(--spacing-sm);
   padding-right: 10px;
+}
+
+/* The left padding makes the gap before the time 16px with the grid gap, when the name cell has no club or Q mark */
+.row.singleRunVertical .runCell {
+  padding: 0 4px 0 8px;
 }
 
 .row.singleRunVertical .behind {
