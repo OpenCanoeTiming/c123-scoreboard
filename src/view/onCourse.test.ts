@@ -27,7 +27,7 @@ type Board = {
   step(): void
   steps(n: number): void
   toEnd(): void
-  view(category?: string | null): ReturnType<typeof selectBoardView>
+  view(category?: string | null, state?: Harness['state']): ReturnType<typeof selectBoardView>
   /** Moves the fake Clock alone, with no new step, to `at`. */
   advanceTo(at: number): void
 }
@@ -50,7 +50,7 @@ function board(name: string): Board {
     toEnd() {
       while (!h.done) step()
     },
-    view: (category = null) => selectBoardView(h.state, displayPolicy, h.clock, { category, lifetimes }),
+    view: (category = null, state = h.state) => selectBoardView(state, displayPolicy, h.clock, { category, lifetimes }),
     advanceTo(at) {
       h.clock.advance(at - h.clock.now())
     },
@@ -359,7 +359,7 @@ describe('a finished outcome that is not final (provisional pulse)', () => {
     const attempts = Object.fromEntries(
       Object.entries(state.attempts).map(([id, a]) => [id, a.bib === bib ? { ...a, outcome: { ...a.outcome, provisional: true } } : a])
     )
-    return selectBoardView({ ...state, attempts }, displayPolicy, b.h.clock, { category: null, lifetimes: emptyLifetimes })
+    return b.view(null, { ...state, attempts })
   }
 
   it('the featured row of a finisher whose duration is provisional is provisional; a final one is not', () => {
