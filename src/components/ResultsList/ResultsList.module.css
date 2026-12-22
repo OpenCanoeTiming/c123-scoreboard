@@ -369,3 +369,27 @@
 .row.ledwallNoPenalty .club {
   font-size: 22px;
 }
+
+/* The Q mark of a qualified row: filled accent, dark heavy letter, at the right end of the name cell after the
+   club cell. Its own gap on both sides, so it is not read as a status mark of the time. */
+.qMark {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: 12px;
+  margin-right: 16px;
+  padding: 0.12em 0.4em;
+  font-family: var(--font-family-mono);
+  font-size: 0.8em;
+  font-weight: 800;
+  line-height: 1;
+  color: #00131c;
+  background-color: var(--color-accent);
+  border-radius: 4px;
+}
+
+/* After a club cell the club's own padding is the gap before the mark */
+.club + .qMark {
+  margin-left: 0;
+}

@@ -25,15 +25,16 @@ interface ResultRowProps {
 }
 
 /**
- * The name cell: the name, and when the board shows club and nation, their cell right-aligned at the end of it,
- * next to the result. The name is the part that gives up width.
+ * The name cell: the name, and at the right end of it, next to the result, the club cell when the board shows
+ * club and nation, then the Q mark of a qualified row. The name is the part that gives up width.
  */
 function NameCell({ row }: { row: ResultRowView }) {
-  if (!row.club) return <div className={styles.name}>{row.name}</div>
+  if (!row.club && !row.qualified) return <div className={styles.name}>{row.name}</div>
   return (
     <div className={`${styles.name} ${styles.nameWithClub}`}>
       <span className={styles.nameText}>{row.name}</span>
-      <span className={styles.club}>{row.club}</span>
+      {row.club && <span className={styles.club}>{row.club}</span>}
+      {row.qualified && <span className={styles.qMark}>Q</span>}
     </div>
   )
 }

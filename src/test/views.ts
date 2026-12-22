@@ -50,6 +50,7 @@ export function resultRow(overrides: Partial<ResultRowView> = {}): ResultRowView
     rank: '1.',
     name: 'NOVAK Jiri',
     club: '',
+    qualified: false,
     result: timeCell('90.50'),
     behind: '',
     runs: null,

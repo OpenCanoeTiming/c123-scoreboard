@@ -102,6 +102,8 @@ describe('client channel: ClientState', () => {
             customTitle: 'Finals',
             scrollToFinished: false,
             browseAfterHighlight: false,
+            showClub: false,
+            showNation: false,
           },
           version: '3.0.0',
           capabilities: CAPABILITIES,
@@ -119,6 +121,8 @@ describe('client channel: ClientState', () => {
       displayRows: 10,
       scrollToFinished: true,
       browseAfterHighlight: false,
+      showClub: false,
+      showNation: false,
     })
     t.stop()
   })
@@ -184,6 +188,8 @@ describe('client channel: ConfigPush', () => {
           customTitle: 'Finals',
           scrollToFinished: false,
           browseAfterHighlight: true,
+          showClub: false,
+          showNation: false,
           assets: {
             logoUrl: 'https://example.org/logo.png',
             partnerLogoUrl: '/assets/partner.png',
@@ -286,6 +292,27 @@ describe('client channel: club and nation switches', () => {
     const url = new URL(t.navigations[0]!)
     expect(url.searchParams.has('showClub')).toBe(false)
     expect(url.searchParams.has('showNation')).toBe(false)
+    t.stop()
+  })
+})
+
+describe('client channel: ClientState reports the club and nation switches', () => {
+  it('from the page URL', () => {
+    const t = setup('http://board.local/?showClub=true&showNation=true')
+    t.last().on.open()
+    const current = (t.last().sent[0] as { data: { current: Record<string, unknown> } }).data.current
+    expect(current.showClub).toBe(true)
+    expect(current.showNation).toBe(true)
+    t.stop()
+  })
+
+  it('from the push just applied, as the other configuration values', () => {
+    const t = setup('http://board.local/?server=scoreboard-host')
+    t.last().on.open()
+    t.push({ showClub: true, showNation: false })
+    const current = (t.last().sent[1] as { data: { current: Record<string, unknown> } }).data.current
+    expect(current.showClub).toBe(true)
+    expect(current.showNation).toBe(false)
     t.stop()
   })
 })

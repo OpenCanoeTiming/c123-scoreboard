@@ -140,6 +140,8 @@ export function startClientChannel(o: ClientChannelOptions): () => void {
           customTitle: params.get('customTitle') || applied.customTitle || undefined,
           scrollToFinished: scroll !== null ? scroll !== 'false' : (applied.scrollToFinished ?? true),
           browseAfterHighlight: params.get('browseAfterHighlight') === 'true' || (applied.browseAfterHighlight ?? false),
+          showClub: params.get('showClub') === 'true' || (applied.showClub ?? false),
+          showNation: params.get('showNation') === 'true' || (applied.showNation ?? false),
           assets: applied.assets
             ? {
                 logoUrl: applied.assets.logoUrl || undefined,
