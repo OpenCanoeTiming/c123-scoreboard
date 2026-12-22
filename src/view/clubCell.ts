@@ -14,8 +14,12 @@ export interface ClubSwitches {
   showNation: boolean
 }
 
+const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+
+/** The characters a reader sees count: a letter with a combining mark is one, not two. */
 function cut(club: string): string {
-  return club.length > CLUB_CHARS ? club.slice(0, CLUB_CHARS - 1) + '…' : club
+  const chars = Array.from(segmenter.segment(club), (s) => s.segment)
+  return chars.length > CLUB_CHARS ? chars.slice(0, CLUB_CHARS - 1).join('') + '…' : club
 }
 
 export function clubCell(club: string, nation: string, switches: ClubSwitches): string {
