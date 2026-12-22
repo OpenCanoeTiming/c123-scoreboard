@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { clubCell } from './clubCell'
 
 // The club cell of a results row (c123-scoreboard club and nation): what the two switches put in the one cell,
@@ -61,5 +61,19 @@ describe('club width rule', () => {
 
   it('a longer club with combining marks is cut after 9 characters seen, never inside one', () => {
     expect(clubCell('C\u030Cesky Kluby', '', { showClub: true, showNation: false })).toBe('C\u030Cesky Klu\u2026')
+  })
+})
+
+describe('a browser without Intl.Segmenter', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.resetModules()
+  })
+
+  it('the module still loads and the club is cut by code points', async () => {
+    vi.stubGlobal('Intl', { ...Intl, Segmenter: undefined })
+    vi.resetModules()
+    const { clubCell: fallback } = await import('./clubCell')
+    expect(fallback('Kanoe Pardubice z.s.', '', { showClub: true, showNation: false })).toBe('Kanoe Par\u2026')
   })
 })

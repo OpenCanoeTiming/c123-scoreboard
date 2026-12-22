@@ -38,3 +38,30 @@ describe('the qualified flag of a results row', () => {
     expect(rowsWith(null).some((r) => r.qualified)).toBe(false)
   })
 })
+
+// A best-of-two pair: the shown Phase is the second run, whose Attempt carries the combined Q.
+describe('the qualified flag in a best-run pair', () => {
+  const pairFile = readFileSync(resolve(process.cwd(), 'tests/fixtures/synthetic/slalom-k1m-best-of-two.json'), 'utf8')
+
+  function pairRows(mark: 'second' | 'first') {
+    const h = startHarness(loadFixture(JSON.parse(pairFile)), { offsetMs: 41_000 })
+    const before = selectBoardView(h.state, displayPolicy, h.clock, {})
+    const second = Object.values(h.state.phases).find((p) => p.pair?.role === 'second')!
+    const bib = before.rows[0]!.bib
+    const attempts = { ...h.state.attempts }
+    for (const [id, a] of Object.entries(attempts)) {
+      const inSecond = a.phaseId === second.phaseId
+      if (a.bib === bib && inSecond === (mark === 'second')) attempts[id] = { ...a, qualified: known(true) }
+    }
+    return { rows: selectBoardView({ ...h.state, attempts }, displayPolicy, h.clock, {}).rows, bib }
+  }
+
+  it('the second-run Attempt with Q marks the row', () => {
+    const { rows, bib } = pairRows('second')
+    expect(rows.filter((r) => r.qualified).map((r) => r.bib)).toEqual([bib])
+  })
+
+  it('a first-run Attempt with Q and none on the shown second run marks nothing', () => {
+    expect(pairRows('first').rows.some((r) => r.qualified)).toBe(false)
+  })
+})
