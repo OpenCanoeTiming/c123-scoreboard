@@ -76,7 +76,7 @@ function baseRow(state: StoreState, e: StandingEntry, result: TimeCellView): Res
     behind: e.behindSeconds ? `+${seconds(e.behindSeconds)}` : '',
     runs: null,
     highlighted: false, // set by the highlight lifetime (onCourse.ts)
-    provisional: e.provisional, // carried, not rendered (#170, choice 1)
+    provisional: e.provisional,
   }
 }
 

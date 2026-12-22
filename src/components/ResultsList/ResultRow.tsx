@@ -1,6 +1,12 @@
 import { forwardRef } from 'react'
 import styles from './ResultsList.module.css'
 import type { ResultRowView, TimeCellView } from '@/view/boardView'
+import '@/styles/provisionalPulse.css'
+
+/** The class that makes a value of a provisional entry pulse, or nothing. */
+function pulse(provisional: boolean): string {
+  return provisional ? ' provisional-pulse' : ''
+}
 
 /**
  * Props for ResultRow component
@@ -35,9 +41,12 @@ function getPenaltyClass(cell: TimeCellView): string {
 function RunTimeCell({
   cell,
   isBetter,
+  provisional = false,
 }: {
   cell: TimeCellView
   isBetter: boolean
+  /** The run is the provisional one: its time and penalty pulse */
+  provisional?: boolean
 }) {
   const opacityClass = isBetter ? '' : styles.worseRun
 
@@ -70,7 +79,7 @@ function RunTimeCell({
 
   // Valid run - time with penalty badge (always shown for alignment)
   // Build badge classes
-  let badgeClass = styles.runPenaltyBadge
+  let badgeClass = styles.runPenaltyBadge + pulse(provisional)
   if (cell.penaltyLarge) badgeClass += ` ${styles.runPenaltyBadgeLarge}`
   if (cell.penaltyKind === 'clear') {
     // Invisible spacer for alignment
@@ -82,7 +91,7 @@ function RunTimeCell({
 
   return (
     <div className={`${styles.runCell} ${opacityClass}`}>
-      <span className={styles.runTime}>
+      <span className={styles.runTime + pulse(provisional)}>
         {cell.underReview && <sup className={styles.investigationStar}>*</sup>}
         {cell.text}
       </span>
@@ -138,11 +147,11 @@ export const ResultRow = forwardRef<HTMLDivElement, ResultRowProps>(
     if (showBR2Columns && row.runs) {
       return (
         <div ref={ref} className={rowClasses} data-bib={row.bib}>
-          <div className={styles.rank}>{row.rank}</div>
+          <div className={styles.rank + pulse(row.provisional)}>{row.rank}</div>
           <div className={styles.bib}>{row.bib}</div>
           <div className={styles.name}>{row.name}</div>
           <RunTimeCell cell={row.runs.first} isBetter={row.runs.better === 1} />
-          <RunTimeCell cell={row.runs.second} isBetter={row.runs.better === 2} />
+          <RunTimeCell cell={row.runs.second} isBetter={row.runs.better === 2} provisional={row.provisional} />
           {showBehind && (
             <div className={styles.behind}>
               {row.behind}
@@ -161,10 +170,10 @@ export const ResultRow = forwardRef<HTMLDivElement, ResultRowProps>(
 
       return (
         <div ref={ref} className={singleRunClasses} data-bib={row.bib}>
-          <div className={styles.rank}>{row.rank}</div>
+          <div className={styles.rank + pulse(row.provisional)}>{row.rank}</div>
           <div className={styles.bib}>{row.bib}</div>
           <div className={styles.name}>{row.name}</div>
-          <RunTimeCell cell={cell} isBetter={true} />
+          <RunTimeCell cell={cell} isBetter={true} provisional={row.provisional} />
           {showBehind && (
             <div className={styles.behind}>
               {row.behind}
@@ -177,15 +186,15 @@ export const ResultRow = forwardRef<HTMLDivElement, ResultRowProps>(
     // Ledwall layout - separate penalty and time columns
     return (
       <div ref={ref} className={rowClasses} data-bib={row.bib}>
-        <div className={styles.rank}>{row.rank}</div>
+        <div className={styles.rank + pulse(row.provisional)}>{row.rank}</div>
         <div className={styles.bib}>{row.bib}</div>
         <div className={styles.name}>{row.name}</div>
         {showPenalty && (
-          <div className={`${styles.penalty} ${showAsInvalid ? styles.penaltyHidden : getPenaltyClass(cell)}`}>
+          <div className={`${styles.penalty} ${showAsInvalid ? styles.penaltyHidden : getPenaltyClass(cell)}${pulse(row.provisional)}`}>
             {showAsInvalid ? '' : cell.penalty}
           </div>
         )}
-        <div className={`${styles.time} ${showAsInvalid ? styles.statusIndicator : ''}`}>
+        <div className={`${styles.time} ${showAsInvalid ? styles.statusIndicator : ''}${pulse(row.provisional && !showAsInvalid)}`}>
           {cell.underReview && !showAsInvalid && <sup className={styles.investigationStar}>*</sup>}
           {cell.text}
         </div>
