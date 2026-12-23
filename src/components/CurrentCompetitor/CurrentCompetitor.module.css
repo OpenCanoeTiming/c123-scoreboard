@@ -94,10 +94,13 @@
   font-family: var(--font-family-primary);
 }
 
-/* Gates container */
+/* Gates container: one line, never wrapped, and its column is never narrower than its content (max-content,
+   not a shrinkable track): when the marks and the sum do not fit beside the name's minimum column the grid is
+   wider than the row, which is what useGateMarksFit measures before it hides every mark and leaves the sum */
 .gatesContainer {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  min-width: 100px;
   align-items: center;
   justify-content: flex-end;
   gap: 3px;
@@ -116,6 +119,10 @@
   border-radius: 4px;
   font-family: var(--font-family-mono);
   font-variant-numeric: tabular-nums;
+}
+
+.row[data-gate-marks='hidden'] .gatePenalty {
+  display: none;
 }
 
 .penalty2 {
@@ -171,7 +178,7 @@
   /* The first column is sized for three digits plus the clearance of the running marker. ch is taken from the
      row's own font, so the row has the font the bib is drawn in (the mono face; the cells that use another set
      their own) */
-  grid-template-columns: calc(3ch + 24px) minmax(200px, 1fr) minmax(100px, auto) 160px;
+  grid-template-columns: calc(3ch + 24px) minmax(200px, 1fr) max-content 160px;
   font-family: var(--font-family-mono);
   font-size: 32px;
   height: 54px;
@@ -197,7 +204,7 @@
 
 /* === LEDWALL LAYOUT === */
 .row.ledwall {
-  grid-template-columns: calc(3ch + 24px) minmax(200px, 1fr) minmax(100px, auto) 100px 45px;
+  grid-template-columns: calc(3ch + 24px) minmax(200px, 1fr) max-content 100px 45px;
   font-family: var(--font-family-mono);
   font-size: 36px;
   height: 60px;

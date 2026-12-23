@@ -1,6 +1,8 @@
+import { useRef } from 'react'
 import styles from './CurrentCompetitor.module.css'
 import type { FeaturedRowView, GatePenaltyView } from '@/view/boardView'
 import { useLayout } from '@/hooks/useLayout'
+import { useGateMarksFit } from './useGateMarksFit'
 import '@/styles/provisionalPulse.css'
 
 /**
@@ -24,7 +26,8 @@ function getGateClass(kind: GatePenaltyView['kind']): string {
  * - Running indicator (►) - pulsing yellow
  * - Bib number
  * - Name
- * - Gate penalties (only gates with 2s/50s penalties shown)
+ * - Gate penalties (only gates with 2s/50s penalties shown; all of them or, when they do not fit beside the
+ *   name, the sum and the time, none of them)
  * - Total penalty badge
  * - Current time (yellow)
  *
@@ -41,6 +44,13 @@ export function CurrentCompetitor({
   visible = true,
 }: CurrentCompetitorProps) {
   const { layoutMode } = useLayout()
+  const rowRef = useRef<HTMLDivElement>(null)
+  useGateMarksFit(
+    rowRef,
+    competitor
+      ? `${competitor.bib} ${competitor.gatePenalties.map((g) => g.gate).join(',')} ${competitor.penalty} ${competitor.time} ${layoutMode}`
+      : ''
+  )
 
   // If no competitor, render nothing
   if (!competitor) {
@@ -57,7 +67,7 @@ export function CurrentCompetitor({
   return (
     <div className={containerClasses} data-testid="oncourse">
       {/* Single row layout matching original v1 */}
-      <div className={`${styles.row} ${styles[layoutMode]}`}>
+      <div ref={rowRef} className={`${styles.row} ${styles[layoutMode]}`}>
         {/* Running indicator - pulsing yellow triangle */}
         <span className={styles.runningIndicator}>&#9658;</span>
 
