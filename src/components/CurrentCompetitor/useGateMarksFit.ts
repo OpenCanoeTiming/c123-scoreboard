@@ -1,4 +1,4 @@
-import { useLayoutEffect, type RefObject } from 'react'
+import { useLayoutEffect, useRef, type RefObject } from 'react'
 
 /** Attribute of the row the stylesheet reads: `hidden` takes every gate mark out of the row, anything else leaves them. */
 export const GATE_MARKS_ATTRIBUTE = 'data-gate-marks'
@@ -15,12 +15,17 @@ export const GATE_MARKS_ATTRIBUTE = 'data-gate-marks'
  * only, never on the previous answer: a row at the boundary gives the same answer every time and cannot
  * flicker. It runs in a layout effect, before paint, so a new finisher never has a frame with a broken row,
  * and again when the row changes its width (a resize, a new fit scale) or a font finishes loading.
+ * The observer lives as long as the row; a content change only measures again.
  * Hidden marks stay in the document so the next measurement can read their width.
  *
  * @param rowRef the on-course row, null while nobody is shown
  * @param content changes whenever the row's content does (the gate marks, the sum, the time)
  */
 export function useGateMarksFit(rowRef: RefObject<HTMLElement | null>, content: string): void {
+  const decideRef = useRef<(() => void) | null>(null)
+  // No content means no row; the observer belongs to the row, not to what it shows
+  const present = content !== ''
+
   useLayoutEffect(() => {
     const row = rowRef.current
     if (!row) return
@@ -29,15 +34,21 @@ export function useGateMarksFit(rowRef: RefObject<HTMLElement | null>, content: 
       row.removeAttribute(GATE_MARKS_ATTRIBUTE)
       if (row.scrollWidth > row.clientWidth) row.setAttribute(GATE_MARKS_ATTRIBUTE, 'hidden')
     }
-    decide()
+    decideRef.current = decide
 
     const observer = new ResizeObserver(decide)
     observer.observe(row)
     // Font metrics change the width the marks need; text drawn before its face arrives was measured wrong
     document.fonts?.addEventListener('loadingdone', decide)
     return () => {
+      decideRef.current = null
       observer.disconnect()
       document.fonts?.removeEventListener('loadingdone', decide)
     }
-  }, [rowRef, content])
+  }, [rowRef, present])
+
+  // The running time ticks many times a second: measure again without building the observer again
+  useLayoutEffect(() => {
+    decideRef.current?.()
+  }, [content])
 }
