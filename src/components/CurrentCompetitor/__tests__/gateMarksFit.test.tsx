@@ -112,4 +112,16 @@ describe('on-course gate marks and the room beside the name, the sum and the tim
     expect(state(container)).toBe('hidden')
     expect(marksShown(rowOf(container))).toBe(8)
   })
+
+  it('observes the row once while the time ticks, and still decides again on each content change', () => {
+    stubLayout()
+    const { container, rerender } = render(<CurrentCompetitor competitor={featuredRow({ gatePenalties: gates(1), time: '10.00' })} />)
+    for (let i = 1; i <= 10; i++) {
+      rerender(<CurrentCompetitor competitor={featuredRow({ gatePenalties: gates(1), time: `${10 + i}.00` })} />)
+    }
+    expect(observers).toHaveLength(1)
+    rerender(<CurrentCompetitor competitor={featuredRow({ gatePenalties: gates(8), time: '21.00' })} />)
+    expect(state(container)).toBe('hidden')
+    expect(observers).toHaveLength(1)
+  })
 })
