@@ -6,7 +6,7 @@ The scoreboard for canoe slalom races: the results board on big screens and LED 
 |:---------------:|:--------------:|
 | ![Vertical](docs/screenshots/vertical.png) | ![Ledwall](docs/screenshots/ledwall.png) |
 
-> **Status: work in progress.** `main` is the board rebuilt on the server's on-site contract and has not been released yet; it needs the server from c123-server `main`. Venues use the previous, race-proven line: the tagged releases up to v3.5.x (tag [`legacy-2026`](https://github.com/OpenCanoeTiming/c123-scoreboard/tree/legacy-2026), branch `legacy/2026`) until the new line is released for the spring 2027 season. Progress: [milestones](https://github.com/OpenCanoeTiming/c123-scoreboard/milestones). Contract: [c123-server `docs/arch`](https://github.com/OpenCanoeTiming/c123-server/tree/main/docs/arch).
+> **Compatibility:** this release works with [c123-server](https://github.com/OpenCanoeTiming/c123-server) 2.x and speaks the on-site contract of the package `@opencanoetiming/c123-contract` 0.6.0 ([c123-server `docs/arch`](https://github.com/OpenCanoeTiming/c123-server/tree/main/docs/arch)). The previous line, for the legacy c123-server releases (releases up to v3.5.x, tag [`legacy-2026`](https://github.com/OpenCanoeTiming/c123-scoreboard/tree/legacy-2026)), is the branch [`legacy/2026`](https://github.com/OpenCanoeTiming/c123-scoreboard/tree/legacy/2026).
 
 ## How it fits with the other projects
 
