@@ -4,19 +4,17 @@
 
 Real-time scoreboard for canoe slalom races. On-site display for race officials and spectators. Works with data from c123-server via WebSocket.
 
-**GitHub:** OpenCanoeTiming/c123-scoreboard | **License:** MIT | **Status:** Migration to the on-site contract in M3 (Rebuild 2026/27); venues run `legacy-2026` (v3.5.4)
+**GitHub:** OpenCanoeTiming/c123-scoreboard | **License:** MIT
 
 ---
 
-## Rebuild 2026/27 — read first
+## Lines and versions
 
-- **Design (normative):** c123-server `main`, `docs/arch/` — start at `README.md` (reading order, implementation sequence); then `CONTRACTS.md`, `DECISIONS/ADR-*`, `TEST-ARCHITECTURE.md`. Point to it, never restate it. A default for a case nobody recorded gets no rule; a maintainer ruling is one row in `docs/arch/RULINGS.md`.
-- **Legacy line:** venues run tag `legacy-2026`; branch `legacy/2026` takes `fix:` commits only. `main` is the rebuild, in place: replaced code is deleted, never kept beside the new.
-- **Releases:** rebuild code reaches no venue. Release Please PRs on `main` stay unmerged during the rebuild (no 3.x release from rebuild code); the rebuild ships as `Release-As: 4.0.0` when M6 Release 1.0 closes (see "Rebuild versioning" below).
-- **Target:** the Jarní slalom, early April 2027, slalom only. Everything runs on the new line, the new live included: no shadow run, the legacy line is the fallback. Order of work: server shell → scoreboard → penalty-check → live-mini.
-- **Work items:** one issue each in project "Rebuild 2026/27" (https://github.com/orgs/OpenCanoeTiming/projects/3), milestones M2 Server shell · M3 Scoreboard · M4 Penalty-check · M5 Live · M6 Release 1.0 (Jarní slalom). The milestone `Hardening (after Jarní slalom)` is a parking place: nobody works on it before the race.
+- **This line:** C123 Scoreboard 4.x on `main`. It works with c123-server 2.x, c123-penalty-check 2.x and c123-live-mini 1.x, and speaks the on-site contract of `@opencanoetiming/c123-contract`.
+- **Legacy line:** scoreboard releases up to 3.5.x for the legacy c123-server 0.12.x: tag `legacy-2026`, branch `legacy/2026`, which takes `fix:` commits only. `main` holds no legacy code; replaced code is deleted, never kept beside the new.
+- **Design (normative):** c123-server `main`, `docs/arch/` — start at `README.md` (reading order); then `CONTRACTS.md`, `DECISIONS/ADR-*`, `TEST-ARCHITECTURE.md`. Point to it, never restate it. A default for a case nobody recorded gets no rule; a maintainer ruling is one row in `docs/arch/RULINGS.md`.
 - **How a change is made:** c123-server `CONTRIBUTING.md`. The failing test is its own commit before the code that passes it; a review blocks only for a defect; no rule or test for a situation nobody recorded. Tiers and the `Clock` rule: `TEST-ARCHITECTURE.md` §3, §5.
-- **Client repos:** definition of done = `CLIENT-OBLIGATIONS.md` Common + "c123-scoreboard". A wrong obligation is fixed in c123-server `docs/arch` (same PR as the cited section, or label `obligations-unchanged`), never by deviating here.
+- **Definition of done:** `CLIENT-OBLIGATIONS.md` Common + "c123-scoreboard". A wrong obligation is fixed in c123-server `docs/arch` (same PR as the cited section, or label `obligations-unchanged`), never by deviating here.
 - **Upstream provenance** stays in the private c123-protocol-docs repo; public repos state behaviour only, never how it was established.
 - **Git:** conventional commits; Release Please owns versions and CHANGELOG; squash merges; `git add <file>`, never commit `.claude/` or `.superpowers/`. Czech with the maintainer, English in code, commits and docs.
 
@@ -32,22 +30,21 @@ The board consumes the on-site contract (CONTRACTS §7) and nothing else: transp
 
 | Purpose | Path |
 |---------|------|
-| **Definition of done (M3)** | `../c123-server/docs/arch/CLIENT-OBLIGATIONS.md` → Common + "c123-scoreboard" |
+| **Definition of done** | `../c123-server/docs/arch/CLIENT-OBLIGATIONS.md` → Common + "c123-scoreboard" |
 | **Test tiers, Clock rule** | `../c123-server/docs/arch/TEST-ARCHITECTURE.md` §3.3, §5 |
 | **Architecture** | `./docs/architecture.md` |
 | **Display lifetimes** | `./docs/timing.md` |
 | **Testing and guards** | `./docs/testing.md` |
 | **Troubleshooting** | `./docs/troubleshooting.md` |
 | **Server API** | `../c123-server/docs/arch/CONTRACTS.md` §7 |
-| **Protocol docs** | `../c123-protocol-docs/` |
-| **Recordings for testing** | `../c123-protocol-docs/recordings/` |
+| **Protocol docs, recordings** | the private c123-protocol-docs repository (not public) |
 
 ---
 
 ## Important Rules
 
-1. **Phase choice is the board's** — no "current race" comes from the server; choose from `Phase.status`, `stage`, `programmeOrder`, the on-course set and `Standing.asOf`, and cycle or split when several Phases run (CLIENT-OBLIGATIONS, rendering clients).
-2. **Rebuild in place** — the migration replaces code on `main`; replaced code is deleted, not kept beside the new. The legacy board is `legacy/2026` (fix-only).
+1. **Phase choice is the board's** — no "current race" comes from the server; choose from `Phase.status`, `stage`, `programmeOrder`, the on-course set and `Standing.asOf`, and show one Phase at a time, no cycling; `?category=` pins a class (CLIENT-OBLIGATIONS, rendering clients).
+2. **One line on `main`** — replaced code is deleted, not kept beside the new. The legacy board is `legacy/2026` (fix-only).
 3. **Render, never interpret** — show what the contract delivers (`status`, `placement`, `Standing`, the on-course set); detect no finish, parse no gate string, merge nothing (ADR-002).
 4. **No direct timers** — `setTimeout`, `setInterval`, `requestAnimationFrame`, `Date.now`, `performance.now` are lint errors in all of `src/` except `src/clock/` and tests; use the `Clock` (CLIENT-OBLIGATIONS L120).
 5. **No interpretation logic, no tier-1 tests of it** — finish, gates, rank and run merging are the server's; the board imports none (guards: `src/__tests__/legacyProducerGone.test.ts`, `src/components/__tests__/importBoundary.test.ts`).
@@ -73,7 +70,7 @@ npm run build
 
 **Without a server:** `?source=fixture&fixture=<id>` plays a synthetic fixture from `tests/fixtures/synthetic/` through the store and view-model, e.g. `http://localhost:5173/?source=fixture&fixture=slalom-populated-board`. Behaviour tests (tier 3) feed the same fixtures through the harness with a fake `Clock` (TEST-ARCHITECTURE §3.3); CI runs `npm run test:e2e:ci` on them.
 
-**Against a server:** in c123-server, `npm run dev:env` starts a recording player and the on-site process on free ports (see its README and `scripts/dev-env.mjs`):
+**Against a server:** in c123-server, `npm run dev:env` starts a recording player and the on-site process on free ports (see its README and `scripts/dev-env.mjs`). It needs the recordings of the private c123-protocol-docs repository; without them use a fixture.
 
 ```bash
 # in c123-server (the gh token needs read:packages: gh auth refresh -s read:packages)
@@ -82,11 +79,11 @@ NODE_AUTH_TOKEN=$(gh auth token) C123_PROTOCOL_DOCS=../c123-protocol-docs \
 # ports are in <state-dir>/state.json; stop with: npm run dev:env -- --down --state-dir <dir>
 ```
 
-Open the board with `http://localhost:5173/?server=127.0.0.1:<serverPort>`; without `?server=` it runs discovery. Recordings: `node tools/recordings-cli.js list` in c123-protocol-docs ([README](../c123-protocol-docs/recordings/README.md#quick-start)).
+Open the board with `http://localhost:5173/?server=127.0.0.1:<serverPort>`; without `?server=` it runs discovery.
 
 ### Real-race check (tier 4, local)
 
-`npm run check:race` compares the built board with a c123-server on-site process replaying a recording. Not in CI: the recordings are not public.
+`npm run check:race` compares the built board with a c123-server on-site process replaying a recording. Not in CI: the recordings are in the private c123-protocol-docs repository.
 
 ```bash
 npm run build                    # the script serves dist/ and does not build
@@ -103,7 +100,7 @@ One board per class in both layouts, every row read from the DOM and compared wi
 
 ## Workflow
 
-Rebuild rules: see "Rebuild 2026/27 — read first" above. Every change starts with a GitHub issue.
+Rules: see "Lines and versions" above. Every change starts with a GitHub issue.
 
 ### 1. Rozbor (Analysis)
 - Comment on issue: restate problem, challenge the idea, define scope, identify risks
@@ -115,13 +112,13 @@ Rebuild rules: see "Rebuild 2026/27 — read first" above. Every change starts w
 - Get user confirmation before implementation
 
 ### 3. Implement
-- Branch from main: `feat/{N}-{slug}` or `fix-{N}-{slug}`
+- Branch from main: `feat/{N}-{slug}`, `fix/{N}-{slug}` or `docs/{topic}`
 - Commit incrementally, push regularly
 - Comment on issue with progress updates
 
 ### 4. PR & Review
 - Every issue → PR with `Closes #N`
-- Include the verification: commands run, exit codes, CI run link; for a migration item, the CLIENT-OBLIGATIONS lines it closes
+- Include the verification: commands run, exit codes, CI run link; the CLIENT-OBLIGATIONS lines it closes, if any
 - Summarize what changed and why
 
 ---
@@ -168,7 +165,7 @@ This project uses **Release Please** (commit-based) for automatic versioning. **
 1. Every push to `main` runs `.github/workflows/release-please.yml`.
 2. Release Please keeps a rolling **release PR** open (label `autorelease: pending`) that aggregates pending changes and proposes the next version.
 3. Merging the release PR creates a commit `chore(main): release X.Y.Z`, tag `vX.Y.Z`, and a GitHub Release with generated CHANGELOG.
-4. Scoreboard is a browser app, not an npm package — there is no `publish.yml`. The GitHub Release is the release artifact.
+4. Scoreboard is a browser app, not an npm package — there is no `publish.yml`. The GitHub Release is the release artifact: the workflow builds `c123-scoreboard-vX.Y.Z.zip` (the static files, `LICENSE`, `THIRD-PARTY-NOTICES.md`) and attaches it.
 
 ### Commit types and bump rules
 
@@ -189,13 +186,3 @@ This project uses **Release Please** (commit-based) for automatic versioning. **
 3. **Don't merge the release PR together with feature PRs** — it must be the last to merge in a release cycle.
 4. **PR title should keep the commit prefix** (squash merges — ensure the final merged commit stays conventional).
 5. **Never commit skill state** — `.superpowers/` and `.claude/` are local per-session tool state. Prefer `git add <file>` over `git add -A`.
-
-### Rebuild versioning (maintainer decision 2026-10-18)
-
-During the rebuild, the Release Please PR on `main` is left **unmerged**: no 3.x release is cut from rebuild code (any `feat:` on `main` would otherwise propose 3.6.0). When milestone M6 Release 1.0 closes, the rebuild ships as 4.0.0, with this footer on the closing commit:
-
-```
-Release-As: 4.0.0
-```
-
-Venue fixes in the meantime go to `legacy/2026`.

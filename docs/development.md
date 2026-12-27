@@ -8,7 +8,7 @@ How to develop the scoreboard. The design it implements is in c123-server `docs/
 
 | Requirement | Version | Notes |
 |-------------|---------|-------|
-| Node.js | 20+ | LTS recommended |
+| Node.js | 20.19+ on 20.x, 22.13+ on 22.x, or 24+ | the range the build tools support |
 | npm | 10+ | Comes with Node.js |
 | `NODE_AUTH_TOKEN` | | A token with `read:packages`, for `@opencanoetiming/c123-contract` on GitHub Packages |
 
@@ -77,7 +77,7 @@ Fixture ids are the file names in `tests/fixtures/synthetic/`.
 
 ### 2. Against a c123-server
 
-In c123-server, start a recording player and the on-site process in one command (it needs the c123-protocol-docs repository for the recordings; see its README):
+In c123-server, start a recording player and the on-site process in one command. It needs the recordings of the private c123-protocol-docs repository, which are not public; without them use a synthetic fixture (step 1) or the `?server=` of a real server:
 
 ```bash
 # in c123-server
@@ -129,7 +129,7 @@ import { formatName } from '../../utils/formatName'
 ```
 ComponentName/
 ├── ComponentName.tsx
-├── ComponentName.css
+├── ComponentName.module.css
 ├── index.ts
 └── __tests__/
     └── ComponentName.test.tsx
@@ -137,16 +137,7 @@ ComponentName/
 
 ### CSS
 
-- Component-scoped CSS files
-- BEM-like naming convention
-- CSS custom properties for theming
-
-```css
-/* ComponentName.css */
-.component-name { }
-.component-name__element { }
-.component-name--modifier { }
-```
+CSS Modules next to each component (`ComponentName.module.css`); shared variables in `src/styles`. See [components.md](components.md).
 
 ### Naming Conventions
 
@@ -156,8 +147,8 @@ ComponentName/
 | Hooks | camelCase with `use` prefix | `useAutoScroll.ts` |
 | Utilities | camelCase | `formatName.ts` |
 | Types/Interfaces | PascalCase | `BoardView`, `ResultRowView` |
-| Constants | UPPER_SNAKE_CASE | `SCROLL_SPEED` |
-| CSS files | Component name | `ResultsList.css` |
+| Constants | UPPER_SNAKE_CASE | `FINISH_DISPLAY_DURATION` |
+| CSS files | Component name | `ResultsList.module.css` |
 
 ---
 
@@ -174,8 +165,7 @@ ComponentName/
 ```bash
 npm test                    # Watch mode
 npm test -- --run           # Run once
-npm test -- --coverage      # With coverage
-npm run test:e2e:ci         # Playwright on fixtures
+npm run test:e2e:ci         # Playwright on fixtures (once: npx playwright install chromium)
 ```
 
 Time in tests passes only through the fake Clock; see [testing.md](testing.md).
@@ -201,14 +191,14 @@ describe('formatName', () => {
 ### Writing Component Tests
 
 ```typescript
-// src/components/Title/__tests__/Title.test.tsx
+// src/components/__tests__/Title.test.tsx
 import { render, screen } from '@testing-library/react'
 import { describe, it, expect } from 'vitest'
-import { Title } from '../Title'
+import { Title } from '../EventInfo/Title'
 
 describe('Title', () => {
-  it('renders event name', () => {
-    render(<Title eventName="Test Event" />)
+  it('renders the event name', () => {
+    render(<Title title={{ event: 'Test Event', category: 'K1M', run: '1' }} />)
     expect(screen.getByText('Test Event')).toBeInTheDocument()
   })
 })
@@ -235,9 +225,9 @@ See [troubleshooting.md](troubleshooting.md) for common problems.
 ### Branch Naming
 
 ```
-feature/short-description
-fix/issue-description
-docs/documentation-topic
+feat/<issue>-<slug>
+fix/<issue>-<slug>
+docs/<topic>
 ```
 
 ### Commit Messages

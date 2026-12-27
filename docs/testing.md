@@ -5,6 +5,7 @@ npm test -- --run        # unit and tier-3 tests (vitest, jsdom), single run
 npm run lint             # includes the timer rule
 npx tsc -b               # typecheck
 npm run build
+npx playwright install chromium   # once, the browser the e2e tests need
 npm run test:e2e:ci      # Playwright on synthetic fixtures (no server needed)
 npm run check:race       # tier 4, local only, see below
 ```
@@ -17,7 +18,7 @@ Tiers and the Clock rule are defined in c123-server `docs/arch/TEST-ARCHITECTURE
 |------|------|-------|
 | 1 | Pure units: formatting, store functions, selectors, hooks | `src/**/*.test.ts(x)`, `src/**/__tests__/` |
 | 3 | Behaviour: a synthetic fixture fed through store and view-model with a fake Clock | `src/fixture/harness.ts`, `src/view/*.test.ts(x)`; fixtures in `tests/fixtures/synthetic/` |
-| e2e | The built board in a browser, fixtures through `?source=fixture&fixture=<id>`, both layouts | `tests/e2e/*.spec.ts` (`npm run test:e2e:ci`) |
+| e2e | The board in a browser (the development server), fixtures through `?source=fixture&fixture=<id>`, both layouts | `tests/e2e/*.spec.ts` (`npm run test:e2e:ci`) |
 | 4 | The whole line against a real recording | `npm run check:race` (local, not in CI) |
 
 There are no tier-1 tests of interpretation logic: the board holds none (finish, gates, rank and run merging come from the server).

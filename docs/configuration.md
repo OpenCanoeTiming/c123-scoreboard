@@ -1,314 +1,100 @@
-# Remote Configuration
+# Remote configuration
 
-Scoreboard podporuje vzdálenou konfiguraci přes C123 Server pomocí WebSocket zpráv na samostatné cestě `/ws/client`, mimo kontrakt (c123-server RULINGS R-26).
+C123 Server can configure each display from its admin page. The configuration travels on its own WebSocket path, `/ws/client`, outside the on-site contract. The board works without it; everything here can also be set with [URL parameters](url-parameters.md).
 
----
+The message shapes and the server routes are defined in c123-server [`docs/CLIENT-CONFIG.md`](https://github.com/OpenCanoeTiming/c123-server/blob/main/docs/CLIENT-CONFIG.md). This page describes what the board does with them.
+
+## Connection
+
+```
+ws://<server>:27123/ws/client
+ws://<server>:27123/ws/client?clientId=<id>
+```
+
+The `clientId` comes from the `?clientId=` parameter, else from the browser's `localStorage` (`c123-clientId`), where a server push stored it. Without one the server tells the board by its IP address. After the socket closes the board reconnects after 1 second. The channel starts once the server is known.
 
 ## ConfigPush
 
-Zpráva `ConfigPush` umožňuje serveru vzdáleně měnit konfiguraci scoreboardu.
+The server sends `ConfigPush` when the display connects and whenever the operator changes its record or the default images. `data` holds only the fields that are set:
 
-### Formát zprávy
+| Field | Board's behaviour |
+|-------|-------------------|
+| `clientId` | stored in `localStorage`, set in the address |
+| `type` | `vertical` or `ledwall`; set in the address |
+| `displayRows` | set in the address; unset means automatic |
+| `customTitle` | replaces the event name; set in the address, or removed from it if the push lacks it |
+| `showClub`, `showNation` | club and nation in the results rows; set in the address, or removed from it if the push lacks them (off) |
+| `scrollToFinished`, `browseAfterHighlight` | set in the address |
+| `assets.logoUrl`, `assets.partnerLogoUrl`, `assets.footerImageUrl` | an `http(s)` URL, a relative path or a `data:image/` URI is stored in `localStorage` (key `csb-assets`); `null` clears that image back to the default |
+| `label`, `raceFilter`, `showOnCourse`, `showResults` | not used by the board |
 
-```typescript
-interface ConfigPushData {
-  // Identifikace klienta
-  clientId?: string
+The board applies a push by writing the layout values into its own address and loading it again; images and `clientId` go to `localStorage`. The page reloads only when the address or the stored images changed. A rejected image URL (`javascript:`, `vbscript:`, `ftp:`, `file:`, `mailto:`, `tel:`, or a malformed one) is ignored without a message.
 
-  // Layout
-  type?: 'vertical' | 'ledwall'
-  displayRows?: number
-  customTitle?: string
-  scrollToFinished?: boolean  // default: true
-  browseAfterHighlight?: boolean  // default: false
+Because the push rewrites the address, a `customTitle`, `showClub` or `showNation` typed by hand is removed by the next push that leaves it out.
 
-  // Assets (vnořený objekt)
-  assets?: {
-    logoUrl?: string
-    partnerLogoUrl?: string
-    footerImageUrl?: string
-  }
+## Image priority
 
-  // Metadata (nepoužito scoreboardem)
-  label?: string
-  raceFilter?: string[]
-  showOnCourse?: boolean
-  showResults?: boolean
-}
-```
+For each of the three images, the first that exists wins:
 
-### Podporovaná pole
+1. the image stored from a server push (the admin page or the server's default images)
+2. the URL parameter (`?logoUrl=`, `?partnerLogoUrl=`, `?footerImageUrl=`)
+3. the default in `assets/`
 
-| Pole | Typ | Popis |
-|------|-----|-------|
-| `clientId` | string | Identifikátor klienta - uloží se do localStorage |
-| `type` | string | Layout mód: `vertical` nebo `ledwall` |
-| `displayRows` | number | Počet zobrazených řádků (výchozí: 10) |
-| `customTitle` | string | Vlastní název závodu (přepisuje eventName) |
-| `scrollToFinished` | boolean | Scroll k závodníkovi po dojetí (výchozí: true) |
-| `browseAfterHighlight` | boolean | Browse scroll po highlightu na ledwallu (výchozí: false) |
-| `assets.logoUrl` | string | URL hlavního loga |
-| `assets.partnerLogoUrl` | string | URL partnerského loga |
-| `assets.footerImageUrl` | string | URL footer banneru |
+So an image set on the admin page hides one typed in the address. To use the address, clear the image on the admin page (a `null` push). A data URI is accepted only in a push, not in the address.
 
-### Chování
+## ClientState
 
-1. **URL parametry se aktualizují** - scoreboard přidá nové hodnoty do URL
-2. **Page reload** - pokud se změnily URL parametry nebo assety
-3. **ClientState response** - scoreboard odešle zpět potvrzení
-
-### Příklad zprávy
+After the socket opens and after every push the board reports what it shows:
 
 ```json
 {
-  "type": "ConfigPush",
-  "timestamp": "2024-01-15T10:30:00Z",
+  "type": "ClientState",
+  "timestamp": "2026-12-03T10:30:01.000Z",
   "data": {
-    "clientId": "scoreboard-1",
-    "type": "vertical",
-    "displayRows": 15,
-    "customTitle": "MČR ve slalomu 2024",
-    "scrollToFinished": true,
-    "browseAfterHighlight": true,
-    "assets": {
-      "logoUrl": "https://example.com/logo.png",
-      "footerImageUrl": "/sponsors/banner.png"
-    }
+    "current": {
+      "clientId": "ledwall-01",
+      "type": "ledwall",
+      "displayRows": 8,
+      "customTitle": "Spring Slalom",
+      "scrollToFinished": true,
+      "browseAfterHighlight": false,
+      "showClub": false,
+      "showNation": false,
+      "assets": { "logoUrl": "https://example.com/logo.png" }
+    },
+    "version": "<board version>",
+    "capabilities": ["configPush", "forceRefresh", "clientIdPush", "scrollToFinished", "browseAfterHighlight", "assetManagement"]
   }
 }
 ```
 
----
-
-## ClientState Response
-
-Po přijetí ConfigPush scoreboard odešle zpět zprávu `ClientState` s aktuální konfigurací.
-
-### Formát odpovědi
-
-```typescript
-interface ClientStateMessage {
-  type: 'ClientState'
-  timestamp: string
-  data: {
-    current: {
-      clientId?: string
-      type: string
-      displayRows: number
-      customTitle?: string
-      scrollToFinished: boolean
-      assets?: {
-        logoUrl?: string
-        partnerLogoUrl?: string
-        footerImageUrl?: string
-      }
-    }
-    version: string           // "3.0.0"
-    capabilities: string[]    // podporované funkce
-  }
-}
-```
-
-### Capabilities
-
-Scoreboard V3 hlásí tyto schopnosti:
-
-| Capability | Popis |
-|------------|-------|
-| `configPush` | Přijímá ConfigPush zprávy |
-| `forceRefresh` | Přijímá ForceRefresh zprávy |
-| `clientIdPush` | Server může přiřadit clientId |
-| `scrollToFinished` | Podporuje scrollToFinished parametr |
-| `browseAfterHighlight` | Podporuje browse scroll po highlightu |
-| `assetManagement` | Podporuje vzdálené nastavení assetů |
-
----
+The address wins over the push in this report. `type` is `vertical` when neither names one (the board itself then follows the aspect ratio). `displayRows` is reported as 10 when neither names a number; the board itself counts the rows that fit. `clientId`, `customTitle` and `assets` are left out when unknown.
 
 ## ForceRefresh
 
-Zpráva `ForceRefresh` vynutí reload stránky.
+`ForceRefresh` reloads the page. The operator uses it to apply a new build or to clear a stuck display.
 
-### Formát zprávy
+## localStorage keys
 
-```json
-{
-  "type": "ForceRefresh",
-  "timestamp": "2024-01-15T10:35:00Z",
-  "data": {
-    "reason": "Configuration updated"
-  }
-}
-```
+| Key | Holds |
+|-----|-------|
+| `c123-server-url` | the server found last, tried first next time |
+| `c123-clientId` | the id a push assigned |
+| `csb-assets` | the images from a push |
 
-### Použití
+## Where it is in the code
 
-- **Deploy nové verze** - vynutí načtení nového kódu
-- **Reset stavu** - vyčistí případné chyby
-- **Konfigurace změněna mimo ConfigPush** - assety na serveru
+| File | Role |
+|------|------|
+| `src/config/clientChannel.ts` | the channel: ConfigPush, ClientState, ForceRefresh |
+| `src/config/discovery-client.ts` | finding the server |
+| `src/utils/assetStorage.ts` | image storage and URL checks |
+| `src/hooks/useAssets.ts` | image priority |
 
----
+## When a push has no effect
 
-## Asset Management
+1. In the browser's network tab check that `/ws/client` is open and that a `ConfigPush` arrives.
+2. Check that the browser keeps `localStorage` (not a private window): a stored `clientId` or image needs it.
+3. For images, look at the network tab: a blocked or unreachable URL leaves the image empty.
 
-Scoreboard podporuje vlastní loga a bannery.
-
-### Asset typy
-
-| Asset | Pozice | Výchozí |
-|-------|--------|---------|
-| `logoUrl` | Levý horní roh | `/assets/logo.svg` |
-| `partnerLogoUrl` | Pravý horní roh | `/assets/partners.png` |
-| `footerImageUrl` | Footer banner | `/assets/footer.png` |
-
-### Podporované formáty URL
-
-- **Relativní**: `/assets/logo.png`, `images/logo.png`
-- **Absolutní**: `https://example.com/logo.png`
-- **Data URI**: `data:image/png;base64,...` (jen přes ConfigPush, ne URL param)
-
-### Blokované schémata
-
-Pro bezpečnost jsou odmítnuty:
-- `javascript:`, `vbscript:`
-- `ftp:`, `file:`
-- `mailto:`, `tel:`
-
-### Flow nastavení assetů
-
-```
-┌─────────────────────────────────────────────────────────────┐
-│                      Asset Priority                          │
-├─────────────────────────────────────────────────────────────┤
-│  1. URL parametr (?logoUrl=...)                             │
-│     ↓ (pokud není)                                          │
-│  2. localStorage (z ConfigPush)                             │
-│     ↓ (pokud není)                                          │
-│  3. Výchozí hodnota (/assets/...)                           │
-└─────────────────────────────────────────────────────────────┘
-```
-
-### localStorage persistence
-
-Assety z ConfigPush se ukládají do `localStorage` pod klíčem `csb-assets`:
-
-```json
-{
-  "logoUrl": "https://example.com/logo.png",
-  "partnerLogoUrl": "/sponsors/partner.png",
-  "footerImageUrl": "data:image/png;base64,..."
-}
-```
-
-### Validace
-
-Před uložením jsou assety validovány:
-
-```typescript
-function isValidAssetUrl(url: string): boolean {
-  // Odmítne prázdné, javascript:, ftp:, file: atd.
-  // Přijme http://, https://, data:image/, relativní cesty
-}
-```
-
----
-
-## Client ID
-
-Identifikace scoreboardu pro server.
-
-### Účel
-
-- **Rozlišení více klientů** - více scoreboardů na stejné síti
-- **Cílená konfigurace** - server může poslat ConfigPush konkrétnímu klientu
-- **Logging** - identifikace v server logách
-
-### Fallback chain
-
-```
-┌─────────────────────────────────────────────────────────────┐
-│                    clientId Priority                         │
-├─────────────────────────────────────────────────────────────┤
-│  1. URL parametr (?clientId=scoreboard-1)                   │
-│     ↓ (pokud není)                                          │
-│  2. localStorage (z ConfigPush)                             │
-│     ↓ (pokud není)                                          │
-│  3. null → server identifikuje podle IP                     │
-└─────────────────────────────────────────────────────────────┘
-```
-
-### Server-assigned clientId
-
-Server může přiřadit clientId přes ConfigPush:
-
-1. Server pošle `ConfigPush` s `clientId: "scoreboard-main"`
-2. Scoreboard uloží do `localStorage` (`c123-clientId`)
-3. Scoreboard aktualizuje URL parametr a reloaduje
-4. Při dalších připojeních použije uložené ID
-
-### localStorage klíče
-
-| Klíč | Popis |
-|------|-------|
-| `c123-server-url` | Cached URL serveru (auto-discovery) |
-| `c123-clientId` | Server-assigned client ID |
-| `csb-assets` | Asset URLs z ConfigPush |
-
----
-
-## WebSocket připojení
-
-Konfigurační kanál má vlastní cestu, oddělenou od datového `/ws`:
-
-```
-ws://{server}:27123/ws/client
-ws://{server}:27123/ws/client?clientId={id}
-```
-
-`clientId` se bere z URL parametru, jinak z `localStorage` (`c123-clientId`). Bez něj server klienta identifikuje podle IP. Po zavření socketu se kanál znovu připojí po `CLIENT_RECONNECT_DELAY_MS` (1 s).
-
----
-
-## Implementace
-
-### Relevantní soubory
-
-| Soubor | Popis |
-|--------|-------|
-| `src/config/clientChannel.ts` | Kanál `/ws/client`: ConfigPush, ClientState, ForceRefresh, clientId |
-| `src/config/discovery-client.ts` | Auto-discovery serveru (`/api/discover`) |
-| `src/utils/assetStorage.ts` | Asset persistence, validace |
-| `src/hooks/useAssets.ts` | React hook pro assety |
-
-### Použití ConfigPush
-
-ConfigPush se aplikuje takto: layout parametry se zapíšou do URL stránky, assety a clientId do `localStorage`, potom stránka načte novou URL. ClientState se odešle po otevření socketu a po každém ConfigPush.
-
----
-
-## Troubleshooting
-
-### ConfigPush se neaplikuje
-
-1. Zkontrolujte WebSocket connection v DevTools
-2. Ověřte formát zprávy (validní JSON, správná struktura)
-3. Zkontrolujte console.log pro chyby validace
-
-### Assety se nezobrazují
-
-1. Ověřte, že URL je platná (ne javascript:, file: apod.)
-2. Zkontrolujte CORS pro external URLs
-3. Pro data URI - zkontrolujte base64 encoding
-
-### clientId se neukládá
-
-1. Zkontrolujte, že localStorage je dostupný
-2. Ověřte, že prohlížeč není v private mode
-3. Zkontrolujte `localStorage.getItem('c123-clientId')` v DevTools
-
----
-
-## Viz také
-
-- [URL Parameters Reference](url-parameters.md) - kompletní seznam parametrů
-- [Architecture](architecture.md) - celková architektura
-- [Troubleshooting](troubleshooting.md) - řešení problémů
+See also [url-parameters.md](url-parameters.md), [troubleshooting.md](troubleshooting.md) and [architecture.md](architecture.md).

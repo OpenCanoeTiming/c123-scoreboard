@@ -9,7 +9,8 @@ Components render a `BoardView` (`src/view/boardView.ts`) and nothing else: disp
 | `BoardView` field | Rendered by |
 |-------------------|-------------|
 | `connection` | `ConnectionStatus` |
-| `title`, `dayTime` | `EventInfo` (`Title`, `TopBar`) |
+| `title` | `EventInfo` (`Title`, `TopBar`) |
+| `dayTime` | `TimeDisplay` (vertical layout; the board's policy keeps it off) |
 | `featured` | `CurrentCompetitor` (the featured on-course row, gate penalties) |
 | `rows`, `resultsScroll` | `ResultsList`, `ResultRow` |
 | `visibility` | which of the blocks above are shown |

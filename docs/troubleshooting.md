@@ -1,40 +1,54 @@
 # Troubleshooting
 
----
+## The board does not find the server
 
-## The board does not connect to the server
+The start screen says "Hledám výsledkový systém..." (looking for the results system) while the board searches, and an error card with "No C123 Server found" when it fails. A failed search repeats by itself, after 5 seconds, then 10, 20, 40 and every minute; nobody has to reload the display.
 
-1. Check that the server runs: `curl http://host:port/api/discover`.
-2. Open the board with `?server=host:port`; without it the board runs discovery and shows an error screen when it finds no server.
-3. Check CORS on the server and that the WebSocket path `/ws` is reachable (Network tab).
+Without `?server=` the board looks, in this order:
 
----
+1. at the server it found last (kept in the browser);
+2. in the local network, address by address on port **27123** only: first the /24 network of the address the board was loaded from (`192.168.1` for a host name, `127.0.0` for `localhost`), then `192.168.1`, `192.168.0`, `10.0.0` and `172.16.0`. A probe waits 200 ms.
 
-## The board shows the connection as lost
+A server in any other network, or on another port, is never found. For a venue display always give the address: `?server=<laptop>:27123`.
 
-The transport expects `sources.updated` at least every `HEARTBEAT_MS` (10 s) and treats two missed intervals (`LIVENESS_TIMEOUT_MS`, 20 s) as a dead connection. It then shows what it holds, marked stale, and repeats the whole handshake (REST hydration, then `/ws`) after `RECONNECT_DELAY_MS` (1 s). If it never recovers, look at the REST calls and the `/ws` upgrade in the Network tab.
+To check the server from the display's network: `curl http://<laptop>:27123/api/discover` must answer with JSON that names `c123-server`.
 
----
+## The board is dark
+
+With no data for about a minute the whole board drops to 35 % brightness, so that a frozen board is not taken for a current one. It returns to full brightness as soon as data arrives. Nothing is cleared meanwhile: the board keeps showing what it held. A board that has not received any data yet does not dim; it shows the yellow dot and an empty board.
+
+The dot in the top right corner shows the connection:
+
+| Dot | State |
+|-----|-------|
+| green | connected, data arrives |
+| yellow, pulsing | connecting, or connection lost and repeating the handshake |
+
+The board expects a message from the server every 10 seconds and counts 20 seconds of silence as a lost connection. It then shows what it holds (the yellow dot), repeats the whole handshake (REST hydration, then `/ws`) after 1 second, and dims after 40 more seconds. If it never recovers, look at the REST calls and the `/ws` upgrade in the browser's network tab, and at the server's own log.
 
 ## Results do not show
 
-- The board shows one Phase, chosen from `Phase.status`, stage, programme order, the on-course set and `Standing.asOf` (`src/view/phaseChoice.ts`). `?category=` pins a class.
+- The board shows one Phase, chosen from the Phase status, the stage, the programme order, the on-course set and the time of the last whole-class standing (`src/view/phaseChoice.ts`). `?category=` pins a class; the value is the exact class id, upper case as the server states it.
 - Reproduce with a synthetic fixture (`?source=fixture&fixture=<id>`) to tell a display problem from a data problem.
 
----
+## The results do not scroll
+
+- `?disableScroll=true` is in the address.
+- The operating system's "reduce motion" setting is on (kiosk and remote-desktop setups can turn it on): the board then does not page through the results at all, so rows below the screen are shown only around a finish highlight.
+- On the LED wall the list stands still while an athlete is on course.
 
 ## No highlight after a finish
 
-The finish comes from the server (`status` becoming `finished`); the board detects none. The highlight lasts `HIGHLIGHT_DURATION` from the receipt of that status (see [timing.md](timing.md)). Check in the Network tab that the Attempt delta arrived.
-
----
+The finish comes from the server (its `status` becoming `finished`); the board detects none. The highlight lasts 5 seconds from the receipt of that status (see [timing.md](timing.md)). Check in the network tab that the update arrived.
 
 ## DNS/DNF/DSQ display
 
-- Only the explicit mark delivered by the server is shown, never an inference.
-- An empty time without a mark is shown as `---`.
+- Only the mark delivered by the server is shown, never an inference.
+- A run without a time yet is shown as `-`; a row with no run at all has an empty cell.
 
----
+## A configuration set on the admin page does not apply
+
+See [configuration.md](configuration.md#when-a-push-has-no-effect).
 
 ## Duplicate WebSocket connections in development
 
