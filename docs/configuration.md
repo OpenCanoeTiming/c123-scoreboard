@@ -25,10 +25,10 @@ The server sends `ConfigPush` when the display connects and whenever the operato
 | `customTitle` | replaces the event name; set in the address, or removed from it if the push lacks it |
 | `showClub`, `showNation` | club and nation in the results rows; set in the address, or removed from it if the push lacks them (off) |
 | `scrollToFinished`, `browseAfterHighlight` | set in the address |
-| `assets.logoUrl`, `assets.partnerLogoUrl`, `assets.footerImageUrl` | an `http(s)` URL, a relative path or a `data:image/` URI is stored in `localStorage` (key `csb-assets`); `null` clears that image back to the default |
+| `assets.logoUrl`, `assets.partnerLogoUrl`, `assets.footerImageUrl` | an `http(s)` URL, a relative path or a `data:image/` URI is an image; `"none"` means show nothing in that place; `null` means the default graphic. Images and `"none"` are stored in `localStorage` (key `csb-assets`), `null` removes the stored value |
 | `label`, `raceFilter`, `showOnCourse`, `showResults` | not used by the board |
 
-The board applies a push by writing the layout values into its own address and loading it again; images and `clientId` go to `localStorage`. The page reloads only when the address or the stored images changed. A rejected image URL (`javascript:`, `vbscript:`, `ftp:`, `file:`, `mailto:`, `tel:`, or a malformed one) is ignored without a message.
+The board applies a push by writing the layout values into its own address and loading it again; images and `clientId` go to `localStorage`. The server always sends all three image keys, so the page reloads only when the address or what is stored really changed. A rejected image URL (`javascript:`, `vbscript:`, `ftp:`, `file:`, `mailto:`, `tel:`, or a malformed one) is ignored without a message.
 
 Because the push rewrites the address, a `customTitle`, `showClub` or `showNation` typed by hand is removed by the next push that leaves it out.
 
@@ -36,11 +36,14 @@ Because the push rewrites the address, a `customTitle`, `showClub` or `showNatio
 
 For each of the three images, the first that exists wins:
 
-1. the image stored from a server push (the admin page or the server's default images)
-2. the URL parameter (`?logoUrl=`, `?partnerLogoUrl=`, `?footerImageUrl=`)
-3. the default in `assets/`
+1. an image stored from a server push (the admin page or the server's default images)
+2. the URL parameter (`?logoUrl=`, `?partnerLogoUrl=`, `?footerImageUrl=`); `none` is accepted too
+3. a stored `"none"`: nothing is shown in that place
+4. the default graphic in `assets/` (`default-logo.svg`, `default-partner.svg`, `default-footer.svg`)
 
-So an image set on the admin page hides one typed in the address. To use the address, clear the image on the admin page (a `null` push). A data URI is accepted only in a push, not in the address.
+So an image set on the admin page hides one typed in the address. To use the address, return the image to "not set" on the admin page (a `null` push). A data URI is accepted only in a push, not in the address.
+
+A place that shows nothing is left empty: without a logo the title starts at the left edge, without a partner logo it uses that room (LED wall), and without a footer image the strip is not drawn and its height goes to the result rows. An image that fails to load is replaced by the default graphic. The stored state, `"none"` included, survives a reload and a board without a server.
 
 ## ClientState
 
@@ -68,7 +71,7 @@ After the socket opens and after every push the board reports what it shows:
 }
 ```
 
-The address wins over the push in this report. `type` is `vertical` when neither names one (the board itself then follows the aspect ratio). `displayRows` is reported as 10 when neither names a number; the board itself counts the rows that fit. `clientId`, `customTitle` and `assets` are left out when unknown.
+The address wins over the push in this report. `type` is `vertical` when neither names one (the board itself then follows the aspect ratio). `displayRows` is reported as 10 when neither names a number; the board itself counts the rows that fit. `clientId`, `customTitle` and `assets` are left out when unknown. `assets` names what the board really shows: an image URL, `"none"` where nothing is shown, and no key where the default graphic is shown.
 
 ## ForceRefresh
 

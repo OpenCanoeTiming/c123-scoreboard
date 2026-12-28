@@ -24,7 +24,7 @@ Other folders: `Layout` (page frame for vertical and ledwall), `Footer`, `TimeDi
 | `useLayout` | Layout mode (`?type=`, else aspect ratio >= 1.5 is ledwall), row count (`?displayRows=`), row height |
 | `useAutoScroll` | Auto-scroll state machine of the results list; paced by `BoardView.resultsScroll` (highlight bib, someone racing); timers on the Clock |
 | `useFitScale` | Scales the ledwall board to fit the viewport |
-| `useAssets` | Logo and banner URLs: ConfigPush (localStorage), then URL parameters, then defaults |
+| `useAssets` | Logo and banner URLs: a pushed image, then URL parameters, then a pushed "none" (nothing shown, null), then the default graphic |
 
 ## Styling
 

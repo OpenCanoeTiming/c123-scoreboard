@@ -50,6 +50,10 @@ The finish comes from the server (its `status` becoming `finished`); the board d
 
 See [configuration.md](configuration.md#when-a-push-has-no-effect).
 
+## A logo or banner is missing
+
+A place with no image on the board is empty on purpose: the operator set it to "none" on the admin page (or `?logoUrl=none` is in the address). Return it to "not set" on the admin page to show the default graphic, or upload an image. A `none` kept in the browser survives a reload; reset it from the admin page, or clear the site data of the board.
+
 ## Duplicate WebSocket connections in development
 
 React StrictMode mounts effects twice in development, so two connections may appear briefly; the first is closed on cleanup.

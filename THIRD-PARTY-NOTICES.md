@@ -71,6 +71,11 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 The complete list of contributors can be found at:
 - https://github.com/garycourt/uri-js/graphs/contributors
 
+## Default graphics (the `assets/` folder)
+
+`default-logo.svg`, `default-partner.svg` and `default-footer.svg` are drawings
+made for this project and are covered by the MIT licence of the board.
+
 ## Fonts (the `fonts/` folder)
 
 All five families are published under the SIL Open Font License, Version 1.1

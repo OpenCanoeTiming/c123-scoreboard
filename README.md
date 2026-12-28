@@ -70,10 +70,10 @@ The c123-server installer does not install the board; it is a separate download.
 **LED wall wrapper.** For LED walls whose controller crops part of the HDMI signal, `/ledwall.html` places the content in an iframe with the exact pixel size of the panel:
 
 ```
-http://[web server]/ledwall.html?width=768&height=384
+http://[web server]/ledwall.html?url=http://[web server]/?type=ledwall%26displayRows=8%26server=[c123-server]:27123&width=768&height=384
 ```
 
-Without `url` it loads the board; with `url` it wraps other content (H2R Graphics and similar). Details: [docs/ledwall-wrapper.md](docs/ledwall-wrapper.md).
+Without `url` it loads the board (and searches the network for the server); with `url` it wraps other content (H2R Graphics and similar). Details: [docs/ledwall-wrapper.md](docs/ledwall-wrapper.md).
 
 ## Build from source
 
@@ -105,9 +105,9 @@ To develop against a replayed recording, c123-server has `npm run dev:env`. It n
 | `category` | class id | - | Show only this class (exact id, upper case as the server states it) |
 | `customTitle` | text | - | Replace the event name |
 | `showClub` / `showNation` | `true` | off | Club and/or nation, right-aligned in the name cell of the results rows (the server can set them per board) |
-| `logoUrl` | URL | `assets/logo.svg` | Top left logo |
-| `partnerLogoUrl` | URL | `assets/partners.png` | Top right logo |
-| `footerImageUrl` | URL | `assets/footer.png` | Footer banner (vertical) |
+| `logoUrl` | URL or `none` | default graphic | Top left logo |
+| `partnerLogoUrl` | URL or `none` | default graphic | Top right logo |
+| `footerImageUrl` | URL or `none` | default graphic | Footer banner (vertical) |
 | `scrollToFinished` | `true`, `false` | `true` | Scroll to the competitor who finished |
 | `browseAfterHighlight` | `true`, `false` | `false` | Browse the results after the highlight (ledwall) |
 | `clientId` | text | - | Client id for remote configuration |
@@ -126,7 +126,7 @@ The full reference is [docs/url-parameters.md](docs/url-parameters.md).
 
 The C123 Server admin page can set, per connected display, the layout and row count, the title, club and nation, the image URLs and the scroll behaviour, and can force a refresh. The configuration travels on the server's `/ws/client` channel; see [docs/configuration.md](docs/configuration.md).
 
-Default images live in `public/assets/` (`logo.svg`, `partners.png`, `footer.png`). An image set from the server's admin page wins over a URL parameter, which wins over the default.
+Each of the three images is not set (a neutral default graphic from `public/assets/`: `default-logo.svg`, `default-partner.svg`, `default-footer.svg`), `none` (nothing is shown in that place, so an organiser without a logo can leave it empty) or an image. An image set from the server's admin page wins over a URL parameter, which wins over a `none` and the default graphic. The board no longer ships anyone's logos: upload yours on the admin page.
 
 ## Development
 
