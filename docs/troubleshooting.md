@@ -24,7 +24,7 @@ The dot in the top right corner shows the connection:
 | green | connected, data arrives |
 | yellow, pulsing | connecting, or connection lost and repeating the handshake |
 
-The board expects a message from the server every 10 seconds and counts 20 seconds of silence as a lost connection. It then shows what it holds (the yellow dot), repeats the whole handshake (REST hydration, then `/ws`) after 1 second, and dims after 40 more seconds. If it never recovers, look at the REST calls and the `/ws` upgrade in the browser's network tab, and at the server's own log.
+The board expects a message from the server every 10 seconds and counts 20 seconds of silence as a lost connection. It then shows what it holds (the yellow dot), repeats the whole handshake (`/ws` first, then REST hydration) after 1 second, and dims after 40 more seconds. If it never recovers, look at the REST calls and the `/ws` upgrade in the browser's network tab, and at the server's own log.
 
 ## Results do not show
 

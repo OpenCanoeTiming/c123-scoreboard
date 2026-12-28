@@ -84,7 +84,7 @@ Fixes the number of result rows and scales the board to fill the height, as an L
 ?scrollToFinished=false
 ```
 
-After a finish the board highlights the finisher's row and, by default, scrolls the results list to it. With `false` the row is highlighted but the list stays where it is.
+After a finish the board highlights the finisher's row and, by default, scrolls the results list to it. With `false` the row is highlighted and the list stays still during the highlight, then returns to the top.
 
 ### browseAfterHighlight
 
@@ -100,7 +100,7 @@ LED wall only; the vertical layout ignores it. After the highlight the list scro
 ?disableScroll=true
 ```
 
-Stops the paging through the results list, for screenshots. The list still scrolls to a finisher and back to the top after a finish; to keep it still then, add `scrollToFinished=false`. The highlight itself stays.
+Stops the paging through the results list, for screenshots. The list still scrolls to a finisher and back to the top after a finish; to keep it still during the highlight, add `scrollToFinished=false`. The highlight itself stays. With `browseAfterHighlight=true` the LED wall still browses after a highlight.
 
 ### clientId
 

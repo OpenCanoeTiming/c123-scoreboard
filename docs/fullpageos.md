@@ -89,7 +89,7 @@ Replace the default FullPageOS splash screen with your own branding:
 For LED walls driven via a Raspberry Pi, use the [LED wall wrapper](ledwall-wrapper.md) with FullPageOS. Set the URL in `fullpageos.txt` to:
 
 ```
-http://[web server]/ledwall.html?width=768&height=384
+http://[web server]/ledwall.html?url=http://[web server]/?type=ledwall%26displayRows=8%26server=[c123-server]:27123&width=768&height=384
 ```
 
 The wrapper renders the scoreboard at the exact pixel dimensions of your LED panel. See [ledwall-wrapper.md](ledwall-wrapper.md) for details on parameters and panel sizes.

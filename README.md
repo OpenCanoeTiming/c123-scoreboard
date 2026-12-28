@@ -50,7 +50,7 @@ LED-wall layout: the same title and on-course row, and a results list with rank,
 | `DNS`, `DNF`, `DSQ`, `DSQ-R`, `DQB`, `CAP`, `RAL`, `OTHER` | the server delivered this outcome instead of a time |
 | `-` in a time cell | a run without a time yet; a row with no run at all has an empty cell |
 | ► pulsing, yellow time | the competitor is on course; the time is shown as delivered, not counted locally |
-| numbers beside the on-course name | gates with a penalty, coloured for a touch (2 s) or a miss (50 s) |
+| numbers beside the on-course name | gates with a penalty, coloured for a touch (2 s) or a miss (50 s); all of them are hidden together when they do not fit |
 | dot in the top right corner | connection: green live, yellow pulsing connecting or reconnecting |
 | whole board dark | no data for about a minute: see [troubleshooting](docs/troubleshooting.md#the-board-is-dark) |
 

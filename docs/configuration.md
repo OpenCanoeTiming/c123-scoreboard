@@ -21,7 +21,7 @@ The server sends `ConfigPush` when the display connects and whenever the operato
 |-------|-------------------|
 | `clientId` | stored in `localStorage`, set in the address |
 | `type` | `vertical` or `ledwall`; set in the address |
-| `displayRows` | set in the address; unset means automatic |
+| `displayRows` | set in the address; without it the board counts the rows that fit, but a push without it leaves an earlier value in the address |
 | `customTitle` | replaces the event name; set in the address, or removed from it if the push lacks it |
 | `showClub`, `showNation` | club and nation in the results rows; set in the address, or removed from it if the push lacks them (off) |
 | `scrollToFinished`, `browseAfterHighlight` | set in the address |
@@ -95,6 +95,6 @@ The address wins over the push in this report. `type` is `vertical` when neither
 
 1. In the browser's network tab check that `/ws/client` is open and that a `ConfigPush` arrives.
 2. Check that the browser keeps `localStorage` (not a private window): a stored `clientId` or image needs it.
-3. For images, look at the network tab: a blocked or unreachable URL leaves the image empty.
+3. For images, look at the network tab: a blocked or unreachable URL shows the default image instead, and the browser console names the URL.
 
 See also [url-parameters.md](url-parameters.md), [troubleshooting.md](troubleshooting.md) and [architecture.md](architecture.md).
