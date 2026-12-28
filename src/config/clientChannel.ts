@@ -101,8 +101,8 @@ function saveClientId(id: string): void {
 }
 
 /** Stores the pushed assets; true when what is stored changed. */
-function applyAssets(pushed: ConfigPushData['assets']): boolean {
-  const current = loadAssets() ?? {}
+function applyAssets(pushed: ConfigPushData['assets'], clientId: string | null): boolean {
+  const current = loadAssets(clientId) ?? {}
   const next: AssetConfig = { ...current }
   const cleared: AssetKey[] = []
   let changed = false
@@ -120,8 +120,8 @@ function applyAssets(pushed: ConfigPushData['assets']): boolean {
     }
   }
   if (changed) {
-    for (const key of cleared) clearAsset(key)
-    if (Object.keys(next).length > 0) saveAssets(next)
+    for (const key of cleared) clearAsset(key, clientId)
+    if (Object.keys(next).length > 0) saveAssets(next, clientId)
   }
   return changed
 }
@@ -163,8 +163,9 @@ export function startClientChannel(o: ClientChannelOptions): () => void {
   }
 
   const applyConfig = (data: ConfigPushData) => {
-    const assetsChanged = applyAssets(data.assets)
     const url = new URL(o.page.href())
+    // The images belong to the clientId the board will have after this push
+    const assetsChanged = applyAssets(data.assets, data.clientId ?? (url.searchParams.get('clientId') || storedClientId()))
     if (data.clientId !== undefined && data.clientId !== (url.searchParams.get('clientId') || storedClientId())) {
       saveClientId(data.clientId)
       url.searchParams.set('clientId', data.clientId)

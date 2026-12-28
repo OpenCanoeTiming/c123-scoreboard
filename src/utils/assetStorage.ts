@@ -9,6 +9,26 @@
  */
 
 const STORAGE_KEY = 'csb-assets'
+const CLIENT_ID_KEY = 'c123-clientId'
+
+/**
+ * The clientId of the page: the URL parameter, else the one a push assigned. Boards of one browser profile share
+ * localStorage, so each keeps its images under its own clientId; a board without one uses the plain key.
+ */
+function pageClientId(search?: string): string | null {
+  try {
+    const fromUrl = new URLSearchParams(search ?? window.location.search).get('clientId')
+    return fromUrl || window.localStorage.getItem(CLIENT_ID_KEY)
+  } catch {
+    return null
+  }
+}
+
+/** The storage key of a board; `clientId` undefined means the one of the page. */
+function storageKey(clientId?: string | null, search?: string): string {
+  const id = clientId === undefined ? pageClientId(search) : clientId
+  return id ? `${STORAGE_KEY}:${id}` : STORAGE_KEY
+}
 
 /** The stored and pushed value for a place that shows nothing. */
 export const NO_ASSET = 'none'
@@ -119,7 +139,7 @@ export function isDataUri(url: string): boolean {
  *
  * @param assets - Asset configuration to save
  */
-export function saveAssets(assets: AssetConfig): void {
+export function saveAssets(assets: AssetConfig, clientId?: string | null): void {
   if (typeof window === 'undefined' || !window.localStorage) {
     return
   }
@@ -134,7 +154,7 @@ export function saveAssets(assets: AssetConfig): void {
 
     // Only save if we have at least one valid asset
     if (Object.keys(validated).length > 0) {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(validated))
+      window.localStorage.setItem(storageKey(clientId), JSON.stringify(validated))
     }
   } catch (err) {
     console.warn('assetStorage: Failed to save assets to localStorage:', err)
@@ -146,13 +166,13 @@ export function saveAssets(assets: AssetConfig): void {
  *
  * @returns Asset configuration or null if not found/invalid
  */
-export function loadAssets(): AssetConfig | null {
+export function loadAssets(clientId?: string | null, search?: string): AssetConfig | null {
   if (typeof window === 'undefined' || !window.localStorage) {
     return null
   }
 
   try {
-    const stored = window.localStorage.getItem(STORAGE_KEY)
+    const stored = window.localStorage.getItem(storageKey(clientId, search))
     if (!stored) {
       return null
     }
@@ -178,13 +198,13 @@ export function loadAssets(): AssetConfig | null {
  *
  * Used to reset to default assets
  */
-export function clearAssets(): void {
+export function clearAssets(clientId?: string | null): void {
   if (typeof window === 'undefined' || !window.localStorage) {
     return
   }
 
   try {
-    window.localStorage.removeItem(STORAGE_KEY)
+    window.localStorage.removeItem(storageKey(clientId))
   } catch (err) {
     console.warn('assetStorage: Failed to clear assets from localStorage:', err)
   }
@@ -197,13 +217,13 @@ export function clearAssets(): void {
  *
  * @param key - Asset key to clear ('logoUrl', 'partnerLogoUrl', or 'footerImageUrl')
  */
-export function clearAsset(key: keyof AssetConfig): void {
+export function clearAsset(key: keyof AssetConfig, clientId?: string | null): void {
   if (typeof window === 'undefined' || !window.localStorage) {
     return
   }
 
   try {
-    const current = loadAssets()
+    const current = loadAssets(clientId)
     if (!current) {
       return // Nothing to clear
     }
@@ -212,9 +232,9 @@ export function clearAsset(key: keyof AssetConfig): void {
 
     // If no assets left, remove the entire storage
     if (Object.keys(current).length === 0) {
-      window.localStorage.removeItem(STORAGE_KEY)
+      window.localStorage.removeItem(storageKey(clientId))
     } else {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(current))
+      window.localStorage.setItem(storageKey(clientId), JSON.stringify(current))
     }
   } catch (err) {
     console.warn(`assetStorage: Failed to clear asset ${key} from localStorage:`, err)
@@ -256,7 +276,7 @@ export function getAssetsFromUrlParams(search?: string): AssetConfig {
  * @param search - the page's query string; the current page when omitted
  */
 export function shownAssets(search?: string): AssetConfig {
-  const stored = loadAssets() ?? {}
+  const stored = loadAssets(undefined, search) ?? {}
   const fromUrl = getAssetsFromUrlParams(search)
   const shown: AssetConfig = {}
   for (const key of ASSET_KEYS) {

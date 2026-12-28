@@ -25,7 +25,7 @@ The server sends `ConfigPush` when the display connects and whenever the operato
 | `customTitle` | replaces the event name; set in the address, or removed from it if the push lacks it |
 | `showClub`, `showNation` | club and nation in the results rows; set in the address, or removed from it if the push lacks them (off) |
 | `scrollToFinished`, `browseAfterHighlight` | set in the address |
-| `assets.logoUrl`, `assets.partnerLogoUrl`, `assets.footerImageUrl` | an `http(s)` URL, a relative path or a `data:image/` URI is an image; `"none"` means show nothing in that place; `null` means the default graphic. Images and `"none"` are stored in `localStorage` (key `csb-assets`), `null` removes the stored value |
+| `assets.logoUrl`, `assets.partnerLogoUrl`, `assets.footerImageUrl` | an `http(s)` URL, a relative path or a `data:image/` URI is an image; `"none"` means show nothing in that place; `null` means the default graphic. Images and `"none"` are stored in `localStorage` (key `csb-assets:<clientId>`, or `csb-assets` for a board without a clientId, so boards of one browser profile do not overwrite each other), `null` removes the stored value |
 | `label`, `raceFilter`, `showOnCourse`, `showResults` | not used by the board |
 
 The board applies a push by writing the layout values into its own address and loading it again; images and `clientId` go to `localStorage`. The server always sends all three image keys, so the page reloads only when the address or what is stored really changed. A rejected image URL (`javascript:`, `vbscript:`, `ftp:`, `file:`, `mailto:`, `tel:`, or a malformed one) is ignored without a message.
@@ -83,7 +83,7 @@ The address wins over the push in this report. `type` is `vertical` when neither
 |-----|-------|
 | `c123-server-url` | the server found last, tried first next time |
 | `c123-clientId` | the id a push assigned |
-| `csb-assets` | the images from a push |
+| `csb-assets:<clientId>` | the images from a push, one entry per board (`csb-assets` without a clientId) |
 
 ## Where it is in the code
 
