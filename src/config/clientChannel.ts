@@ -121,7 +121,8 @@ function applyAssets(pushed: ConfigPushData['assets'], clientId: string | null):
   }
   if (changed) {
     for (const key of cleared) clearAsset(key, clientId)
-    if (Object.keys(next).length > 0) saveAssets(next, clientId)
+    // A push the browser cannot store would come back unchanged after every reload: not a change
+    if (Object.keys(next).length > 0 && !saveAssets(next, clientId)) return false
   }
   return changed
 }

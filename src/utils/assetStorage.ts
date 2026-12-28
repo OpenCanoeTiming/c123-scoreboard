@@ -138,10 +138,11 @@ export function isDataUri(url: string): boolean {
  * Save asset configuration to localStorage
  *
  * @param assets - Asset configuration to save
+ * @returns true when the state was stored
  */
-export function saveAssets(assets: AssetConfig, clientId?: string | null): void {
+export function saveAssets(assets: AssetConfig, clientId?: string | null): boolean {
   if (typeof window === 'undefined' || !window.localStorage) {
-    return
+    return false
   }
 
   try {
@@ -154,11 +155,16 @@ export function saveAssets(assets: AssetConfig, clientId?: string | null): void 
 
     // Only save if we have at least one valid asset
     if (Object.keys(validated).length > 0) {
-      window.localStorage.setItem(storageKey(clientId), JSON.stringify(validated))
+      const key = storageKey(clientId)
+      window.localStorage.setItem(key, JSON.stringify(validated))
+      // A board with its own clientId no longer reads the plain key; keeping it only fills the quota
+      if (key !== STORAGE_KEY) window.localStorage.removeItem(STORAGE_KEY)
+      return true
     }
   } catch (err) {
     console.warn('assetStorage: Failed to save assets to localStorage:', err)
   }
+  return false
 }
 
 /**
