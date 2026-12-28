@@ -29,9 +29,6 @@ tests/e2e/*-screenshots/
 # Core dumps
 core
 
-# Superpowers skill artifacts
-docs/superpowers/
-
 # Local per-session tool state (skills, agents) — never commit
 .superpowers/
 .claude/

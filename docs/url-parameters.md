@@ -1,272 +1,159 @@
-# URL parametry - kompletní reference
+# URL parameters
 
-Scoreboard V3 podporuje konfiguraci přes URL parametry. Parametry se přidávají za `?` v URL.
+The board reads these parameters from the address, after the `?`. Example:
 
-**Příklad:**
 ```
-http://192.168.1.100:5173/?server=192.168.1.50:27123&type=ledwall&displayRows=5
+http://[web server]/?server=192.168.1.50:27123&type=ledwall&displayRows=5
 ```
 
----
+`[web server]` is the machine that serves the board (see "Install at the venue" in the [README](../README.md)); during development it is `localhost:5173`.
 
-## Přehled parametrů
+## Overview
 
-| Parametr | Typ | Default | Popis |
-|----------|-----|---------|-------|
-| `server` | string | auto-discovery | Adresa serveru (host:port) |
-| `source` | string | - | Zdroj dat (`fixture` pro testování) |
-| `category` | string | - | Fixace na kategorii (`K1M`, `C1W`, ...) |
-| `type` | string | auto-detect | Layout mód (`vertical`, `ledwall`) |
-| `displayRows` | number | auto | Fixní počet řádků (3-20) |
-| `scrollToFinished` | boolean | `true` | Scroll na dojetého závodníka |
-| `browseAfterHighlight` | boolean | `false` | Procházení výsledků po highlightu (ledwall) |
-| `disableScroll` | boolean | `false` | Vypne auto-scroll (pro screenshoty) |
-| `clientId` | string | - | Identifikátor klienta pro server |
-| `customTitle` | string | - | Vlastní název události (přepíše název z API) |
-| `logoUrl` | string | `/assets/logo.svg` | URL hlavního loga |
-| `partnerLogoUrl` | string | `/assets/partners.png` | URL partnerského loga |
-| `footerImageUrl` | string | `/assets/footer.png` | URL patičky (banneru) |
+| Parameter | Values | Default | Meaning |
+|-----------|--------|---------|---------|
+| `server` | `host:port` | search the network | Address of C123 Server |
+| `source`, `fixture` | `fixture`, a fixture id | - | Play a synthetic fixture instead of a server |
+| `category` | class id | - | Show only this class |
+| `type` | `vertical`, `ledwall` | by aspect ratio | Layout |
+| `displayRows` | `3`-`20` | automatic | Number of result rows shown |
+| `scrollToFinished` | `true`, `false` | `true` | Scroll to the competitor who finished |
+| `browseAfterHighlight` | `true`, `false` | `false` | Browse the results after the highlight (LED wall) |
+| `disableScroll` | `true` | off | Stop the paging through the results |
+| `clientId` | text | - | Name of this display for the server |
+| `customTitle` | text | - | Replaces the event name in the title |
+| `showClub` | `true` | off | Club in the name cell of the results rows |
+| `showNation` | `true` | off | Nation in the name cell of the results rows |
+| `logoUrl` | URL | `assets/logo.svg` | Logo, top left |
+| `partnerLogoUrl` | URL | `assets/partners.png` | Logo, top right |
+| `footerImageUrl` | URL | `assets/footer.png` | Footer banner (vertical layout) |
 
----
+A value other than the ones listed counts as the default, except `displayRows` (a number outside 3-20 is moved to the nearest end).
 
-## Detailní popis
+## Details
 
 ### server
-
-Explicitní adresa serveru. Pokud není zadáno, provede se auto-discovery na lokální síti.
 
 ```
 ?server=192.168.1.50:27123
 ```
 
-**Chování:** Adresa je `host:port` serveru (`npm run dev:env` v c123-server vypíše porty). Bez parametru board provede auto-discovery (`/api/discover`) na lokální síti. Pokud server nenajde, zobrazí chybovou obrazovku.
+The address of the laptop that runs C123 Server (`host:port`, default port 27123). A bare host gets port 27123 (an `https://` address gets none). With `?server=` the board does not search. Without it the board tries the server it used last, then scans the local network ([troubleshooting](troubleshooting.md#the-board-does-not-find-the-server) lists what is scanned). Use `?server=` on every venue display.
 
----
-
-### source
-
-Zdroj dat. Jediná podporovaná hodnota je `fixture` pro vývojové/testovací účely.
+### source, fixture
 
 ```
-?source=fixture&fixture=slalom-populated-board   # Přehrává syntetický fixture z tests/fixtures/synthetic/
+?source=fixture&fixture=slalom-populated-board
 ```
 
-**Poznámka:** Fixture má přednost před `server` parametrem. Kroky fixture se přehrávají na hodinách stránky (Playwright `page.clock`).
-
----
+Plays a synthetic fixture from `tests/fixtures/synthetic/` (the id is the file name without `.json`) instead of connecting to a server. For development and tests. It wins over `server`.
 
 ### category
 
-Fixace scoreboardu na konkrétní kategorii (třídu). Scoreboard zobrazuje pouze data pro zadanou kategorii a ignoruje ostatní.
-
 ```
-?category=K1M     # Pouze K1 muži
-?category=C1W     # Pouze C1 ženy
-?category=C2M     # Pouze C2 muži
+?category=K1M
 ```
 
-**Chování:**
-- Scoreboard přijímá pouze výsledky a on-course data pro zadanou kategorii
-- Výsledky jiných kategorií jsou tiše ignorovány (žádné mazání)
-- Den a jízda (BR1/BR2) se řídí automaticky z dat
-- Bez parametru se scoreboard chová standardně (sleduje aktuální kategorii)
-- Hodnota je case-insensitive (`k1m` = `K1M`)
+Pins the board to one class. The value is the class id exactly as the server delivers it, with the same upper and lower case (`K1M` or `K1M-HO`; `k1m` matches nothing, and neither does `K1M` for a class `K1M-HO`). Only the Phases of that class are shown, and the on-course row shows only athletes of that class. Without it the board follows the race: one Phase at a time, no cycling between classes. Several displays can each show a class:
 
-**Použití:** Více displejů vedle sebe, každý na jinou kategorii:
 ```
-http://display1:5173/?category=K1M&type=ledwall
-http://display2:5173/?category=C1W&type=ledwall
-http://display3:5173/?category=C1M&type=ledwall
-http://display4:5173/?category=K1W&type=ledwall
+http://[web server]/?category=K1M&type=ledwall
+http://[web server]/?category=C1W&type=ledwall
 ```
-
----
 
 ### type
 
-Vynucený layout mód. Pokud není zadáno, detekuje se z poměru stran obrazovky.
-
 ```
-?type=vertical    # Portrait TV (výška > šířka * 1.5)
-?type=ledwall     # Široké zobrazení (šířka >= výška * 1.5)
+?type=vertical    # portrait display
+?type=ledwall     # wide LED wall
 ```
 
-**Auto-detekce:**
-- Aspect ratio >= 1.5 → `ledwall`
-- Ostatní → `vertical`
-
----
+Without it the layout follows the aspect ratio of the window: width / height of 1.5 or more is `ledwall`, anything below is `vertical`.
 
 ### displayRows
 
-Fixní počet zobrazených řádků výsledků. Používá se pro scaling na LED stěně.
-
 ```
-?displayRows=5    # 5 řádků, viewport se škáluje
-?displayRows=8    # 8 řádků
+?displayRows=5
 ```
 
-**Omezení:** Hodnota se clampuje na rozsah 3-20.
-
-**Chování:** Když je nastaveno, vypočítá se scale factor pro vyplnění celé výšky viewportu.
-
----
+Fixes the number of result rows and scales the board to fill the height, as an LED wall needs. Values below 3 or above 20 are moved to 3 or 20. Without it the board counts the rows that fit.
 
 ### scrollToFinished
 
-Zda scrollovat na pozici dojetého závodníka ve výsledkové listině.
-
 ```
-?scrollToFinished=false    # Pouze highlight, bez scrollu
+?scrollToFinished=false
 ```
 
-**Default:** `true` (scrolluje na dojetého)
-
-**Použití:** Při `false` se závodník pouze zvýrazní, ale zobrazení zůstane na aktuální pozici.
-
----
+After a finish the board highlights the finisher's row and, by default, scrolls the results list to it. With `false` the row is highlighted and the list stays still during the highlight, then returns to the top.
 
 ### browseAfterHighlight
 
-Po zobrazení dojetého závodníka (highlight) na ledwallu pomalu scrolluje dolů výsledky, aby diváci viděli kontext kolem závodníkovy pozice.
-
 ```
-?browseAfterHighlight=true    # Zapne browse scroll po highlightu
+?browseAfterHighlight=true
 ```
 
-**Default:** `false` (po highlightu se vrací na začátek výsledků)
-
-**Chování:**
-- Funguje pouze na `ledwall` layoutu — na vertikálním se ignoruje
-- Po skončení highlightu (5s) začne pomalý plynulý scroll dolů (20px/s)
-- Po dojetí na konec výsledků se vrátí na začátek
-- Pokud se horní část výsledků nezobrazila déle než 3 minuty, browse se přeskočí a zobrazí se top výsledků (aby diváci viděli čelo závodu)
-- Nový finish okamžitě přeruší browse a zobrazí nového závodníka
-
----
+LED wall only; the vertical layout ignores it. After the highlight the list scrolls slowly down (20 px per second) so that the spectators see the rows around the finisher, then returns to the top. If the top of the list has not been on show for more than 3 minutes, it jumps straight back to the top instead. A new finish interrupts the browsing. By default (`false`) the list returns to the top after the highlight.
 
 ### disableScroll
-
-Vypne veškerý auto-scroll. Užitečné pro pořizování screenshotů.
 
 ```
 ?disableScroll=true
 ```
 
-**Poznámka:** Highlight zůstává funkční.
-
----
+Stops the paging through the results list, for screenshots. The list still scrolls to a finisher and back to the top after a finish; to keep it still during the highlight, add `scrollToFinished=false`. The highlight itself stays. With `browseAfterHighlight=true` the LED wall still browses after a highlight.
 
 ### clientId
 
-Identifikátor klienta pro C123 Server. Umožňuje adresovat konkrétní scoreboard při centrální správě.
-
 ```
 ?clientId=ledwall-01
-?clientId=tv-foyer
 ```
 
-**Fallback chain:**
-1. URL parametr (nejvyšší priorita)
-2. localStorage (server-assigned přes ConfigPush)
-3. null (identifikace podle IP adresy)
-
----
+The name under which the display is known to the server, so that its admin page can address this display. Without it the server tells displays apart by IP address, and displays behind one IP share a record. Order: the address, then the id a server push stored in the browser, then none.
 
 ### customTitle
 
-Vlastní název události. Přepíše název získaný z API (discover endpoint).
-
 ```
-?customTitle=Mistrovství%20ČR%202025
+?customTitle=Spring%20Slalom%202027
 ```
 
-**Poznámka:** Může být také nastaven přes ConfigPush z C123 Serveru.
+Replaces the event name in the title; the class and the run stay.
 
----
+### showClub, showNation
+
+```
+?showClub=true&showNation=true
+```
+
+Show the club and/or the nation at the right end of the name cell of each results row, one cell for both (`club · nation`). A club longer than 10 characters is cut to 9 and an ellipsis. A row without a club or nation shows what it has. Both are off by default.
 
 ### logoUrl, partnerLogoUrl, footerImageUrl
 
-Custom assety. Pouze relativní nebo absolutní URL (data URI nejsou povoleny v URL).
-
 ```
-?logoUrl=/custom/logo.png
+?logoUrl=/event/logo.png
 ?partnerLogoUrl=https://example.com/sponsor.png
-?footerImageUrl=/banners/footer-2024.jpg
 ```
 
-**Fallback chain:**
-1. localStorage (přes ConfigPush - nejvyšší priorita)
-2. URL parametry
-3. Default assety (`/assets/...`)
+URLs of the images: relative, or absolute with `http://` or `https://`. A data URI is not accepted in the address, only from the server. An image that the server's admin page has set (it is kept in the browser) wins over the address, and the address wins over the default. To use an address, reset the image on the admin page.
 
-**Poznámka:** Data URI lze nastavit pouze přes ConfigPush.
+## What the server's push changes
 
----
+A display that is connected to C123 Server receives its configuration from the admin page on `/ws/client` ([configuration.md](configuration.md)). The board applies it by writing the values into its own address and reloading, so a push overrides what was typed:
 
-## Příklady kompletních URL
+| Push field | Effect on the address |
+|------------|-----------------------|
+| `type`, `displayRows`, `scrollToFinished`, `browseAfterHighlight` | sets the parameter of the same name, if the push has it |
+| `clientId` | sets `clientId` and stores it in the browser |
+| `customTitle`, `showClub`, `showNation` | sets the parameter if the push has it, otherwise removes it from the address |
+| `assets` | stored in the browser, not in the address (see `logoUrl`) |
 
-### Základní použití (auto-discovery)
+So a `customTitle`, `showClub` or `showNation` typed by hand is removed by the next push that leaves it out. `category`, `server`, `source` and `disableScroll` are never touched. A `ForceRefresh` message from the server only reloads the page.
+
+## Examples
+
 ```
-http://scoreboard.local:5173/
+http://[web server]/                                                   board, finds the server
+http://[web server]/?server=192.168.1.50:27123&type=ledwall&displayRows=5
+http://[web server]/?server=192.168.1.50:27123&clientId=ledwall-main
+http://[web server]/?type=vertical&scrollToFinished=false
+http://localhost:5173/?source=fixture&fixture=slalom-populated-board   development
 ```
-
-### LED stěna s 5 řádky
-```
-http://scoreboard.local:5173/?type=ledwall&displayRows=5
-```
-
-### Explicitní server s clientId
-```
-http://scoreboard.local:5173/?server=192.168.1.50:27123&clientId=ledwall-main
-```
-
-### Vertikální TV bez scrollu při dojetí
-```
-http://scoreboard.local:5173/?type=vertical&scrollToFinished=false
-```
-
-### Testování s fixture daty
-```
-http://localhost:5173/?source=fixture&fixture=slalom-populated-board
-```
-
-### Více displejů — každý na jinou kategorii
-```
-http://scoreboard.local:5173/?category=K1M&type=ledwall&displayRows=5
-http://scoreboard.local:5173/?category=C1W&type=ledwall&displayRows=5
-http://scoreboard.local:5173/?category=C1M&type=ledwall&displayRows=5
-```
-
-### Custom assety
-```
-http://scoreboard.local:5173/?logoUrl=/event/logo.png&footerImageUrl=/event/sponsors.jpg
-```
-
----
-
-## ConfigPush override
-
-C123 Server může přes WebSocket poslat ConfigPush zprávu, která přepíše některé parametry:
-
-| ConfigPush pole | Přepisuje URL param |
-|-----------------|---------------------|
-| `type` | `type` |
-| `displayRows` | `displayRows` |
-| `scrollToFinished` | `scrollToFinished` |
-| `browseAfterHighlight` | `browseAfterHighlight` |
-| `clientId` | `clientId` (ukládá do localStorage) |
-| `logoUrl` | `logoUrl` (ukládá do localStorage) |
-| `partnerLogoUrl` | `partnerLogoUrl` (ukládá do localStorage) |
-| `footerImageUrl` | `footerImageUrl` (ukládá do localStorage) |
-| `customTitle` | `customTitle` (přidává do URL) |
-| `forceRefresh` | - (vyvolá page reload) |
-
-**Poznámka:** ConfigPush assety se ukládají do localStorage a mají nejvyšší prioritu.
-
----
-
-## Viz také
-
-- [docs/architecture.md](architecture.md) - celková architektura
-- [docs/troubleshooting.md](troubleshooting.md) - řešení problémů

@@ -6,7 +6,7 @@ The scoreboard for canoe slalom races: the results board on big screens and LED 
 |:---------------:|:--------------:|
 | ![Vertical](docs/screenshots/vertical.png) | ![Ledwall](docs/screenshots/ledwall.png) |
 
-> **Compatibility:** this release works with [c123-server](https://github.com/OpenCanoeTiming/c123-server) 2.x and speaks the on-site contract of the package `@opencanoetiming/c123-contract` 0.6.0 ([c123-server `docs/arch`](https://github.com/OpenCanoeTiming/c123-server/tree/main/docs/arch)). The previous line, for the legacy c123-server releases (releases up to v3.5.x, tag [`legacy-2026`](https://github.com/OpenCanoeTiming/c123-scoreboard/tree/legacy-2026)), is the branch [`legacy/2026`](https://github.com/OpenCanoeTiming/c123-scoreboard/tree/legacy/2026).
+> **Versions:** C123 Scoreboard 4.x works with [c123-server](https://github.com/OpenCanoeTiming/c123-server) 2.x (and c123-penalty-check 2.x, c123-live-mini 1.x); it speaks the on-site contract of the package `@opencanoetiming/c123-contract` 0.6.0 ([c123-server `docs/arch`](https://github.com/OpenCanoeTiming/c123-server/tree/main/docs/arch)). It does not work with the legacy c123-server 0.12.x. For that server use the legacy board, releases up to 3.5.x (tag [`legacy-2026`](https://github.com/OpenCanoeTiming/c123-scoreboard/tree/legacy-2026), branch [`legacy/2026`](https://github.com/OpenCanoeTiming/c123-scoreboard/tree/legacy/2026)).
 
 ## How it fits with the other projects
 
@@ -27,23 +27,65 @@ c123-xml-tools           standalone browser tools for Canoe123 XML files
 
 ## Features
 
-- **Finds the server by itself** - scans the local network for C123 Server, or takes `?server=host:port`
+- **Finds the server by itself** - tries the last server it used, then scans the local network, or takes `?server=host:port` (see [troubleshooting](docs/troubleshooting.md#the-board-does-not-find-the-server) for the limits)
 - **Two layouts** - vertical (portrait TV) and ledwall (wide LED panels), chosen by aspect ratio or `?type=`
-- **Two runs** - shows both run times of a two-run class, as the server states them
+- **Two runs** - the vertical layout shows both run times of a two-run class, as the server states them; the LED wall shows one time per athlete (the result time)
 - **Finish highlight** - scrolls to and highlights the competitor who just finished
-- **Remote configuration** - layout, title and images set per display from the C123 Server admin page
-- **Custom images** - event logo, partner logos and footer banner
+- **Remote configuration** - layout, title, club and nation, images and scroll behaviour set per display from the C123 Server admin page
+- **Custom images** - event logo, partner logo and footer banner
 
-## Quick start
+## What the board shows
 
-Needs Node.js 20 or newer. `npm install` needs `NODE_AUTH_TOKEN` (a token with `read:packages`) for the contract package on GitHub Packages.
+Vertical layout: the title (event, class, run), the competitor on course (bib, name, gate penalties, total penalty, running time), then the results list with rank, bib, name, time with penalty, the time behind the leader and, for a two-run class, both runs. The footer banner is at the bottom.
+
+LED-wall layout: the same title and on-course row, and a results list with rank, bib, name and one time. It has no penalty column, no time-behind column, no second run and no footer.
+
+### What the marks mean
+
+| Mark | Meaning |
+|------|---------|
+| `Q` after a name | the competitor is qualified (the server says so) |
+| rank, time and penalty pulse | the result is provisional, not final yet (the judges are still entering it); with the operating system's "reduce motion" on, it is shown at a fixed lower opacity instead |
+| `*` before a time | the result is under review |
+| `DNS`, `DNF`, `DSQ`, `DSQ-R`, `DQB`, `CAP`, `RAL`, `OTHER` | the server delivered this outcome instead of a time |
+| `-` in a time cell | a run without a time yet; a row with no run at all has an empty cell |
+| ► pulsing, yellow time | the competitor is on course; the time is shown as delivered, not counted locally |
+| numbers beside the on-course name | gates with a penalty, coloured for a touch (2 s) or a miss (50 s); all of them are hidden together when they do not fit |
+| dot in the top right corner | connection: green live, yellow pulsing connecting or reconnecting |
+| whole board dark | no data for about a minute: see [troubleshooting](docs/troubleshooting.md#the-board-is-dark) |
+
+## Install at the venue
+
+Each release has a ready build, so a venue needs no Node.js and no token.
+
+1. Download `c123-scoreboard-vX.Y.Z.zip` from the [Releases](https://github.com/OpenCanoeTiming/c123-scoreboard/releases) page (use a 4.x release with c123-server 2.x).
+2. Unpack it.
+3. Serve the folder with any static web server on the venue network.
+4. Open it with the address of the laptop that runs c123-server: `http://<web server>/?server=<laptop>:27123`. Without `?server=` the board searches the network.
+
+The c123-server installer does not install the board; it is a separate download. The zip also holds `ledwall.html` (see below), `LICENSE` and `THIRD-PARTY-NOTICES.md`.
+
+**Raspberry Pi (FullPageOS).** For dedicated displays, [FullPageOS](https://github.com/guysoft/FullPageOS) turns a Raspberry Pi into a kiosk that shows the board fullscreen. Step-by-step setup: [docs/fullpageos.md](docs/fullpageos.md).
+
+**LED wall wrapper.** For LED walls whose controller crops part of the HDMI signal, `/ledwall.html` places the content in an iframe with the exact pixel size of the panel:
+
+```
+http://[web server]/ledwall.html?width=768&height=384
+```
+
+Without `url` it loads the board; with `url` it wraps other content (H2R Graphics and similar). Details: [docs/ledwall-wrapper.md](docs/ledwall-wrapper.md).
+
+## Build from source
+
+Needs Node.js 20.19 or newer 20.x, 22.13 or newer 22.x, or 24 and later. `npm install` needs `NODE_AUTH_TOKEN` (a token with `read:packages`) for the contract package on GitHub Packages.
 
 ```bash
 npm install
-npm run dev
+npm run dev      # http://localhost:5173
+npm run build    # the folder to serve is dist/
 ```
 
-Opens at http://localhost:5173 and looks for the server on the network. To point it at a server:
+The development server looks for the server on the network. To point it at one:
 
 ```
 http://localhost:5173/?server=192.168.1.50:27123
@@ -51,27 +93,7 @@ http://localhost:5173/?server=192.168.1.50:27123
 
 Without a server, `?source=fixture&fixture=slalom-populated-board` plays a synthetic fixture (ids are the file names in `tests/fixtures/synthetic/`).
 
-### Develop against a local server
-
-In c123-server, `npm run dev:env -- --recording <id> --speed 10` starts a recording player and the on-site process on free ports (see its README); open the board with `?server=127.0.0.1:<serverPort>`. Details: [docs/development.md](docs/development.md).
-
-## Deployment
-
-```bash
-npm run build
-```
-
-Serve the `dist/` folder from any web server.
-
-**Raspberry Pi (FullPageOS).** For dedicated displays, [FullPageOS](https://github.com/guysoft/FullPageOS) turns a Raspberry Pi into a kiosk that shows the scoreboard fullscreen. Step-by-step setup: [docs/fullpageos.md](docs/fullpageos.md).
-
-**LED wall wrapper.** For LED walls whose controller crops part of the HDMI signal, `/ledwall.html` places the content in an iframe with the exact pixel size of the panel:
-
-```
-http://[server]/ledwall.html?width=768&height=384
-```
-
-Without `url` it loads the scoreboard; with `url` it wraps other content (H2R Graphics and similar). Details: [docs/ledwall-wrapper.md](docs/ledwall-wrapper.md).
+To develop against a replayed recording, c123-server has `npm run dev:env`. It needs the recordings of the private c123-protocol-docs repository; without them use a fixture. Details: [docs/development.md](docs/development.md).
 
 ## URL parameters
 
@@ -80,17 +102,17 @@ Without `url` it loads the scoreboard; with `url` it wraps other content (H2R Gr
 | `server` | `host:port` | auto-discover | C123 Server address |
 | `type` | `vertical`, `ledwall` | by aspect ratio (>= 1.5 is ledwall) | Layout |
 | `displayRows` | `3`-`20` | auto | Number of result rows (ledwall scaling) |
-| `category` | class id | - | Show only this class |
+| `category` | class id | - | Show only this class (exact id, upper case as the server states it) |
 | `customTitle` | text | - | Replace the event name |
-| `showClub` / `showNation` | `true` | off | Club and/or nation, right-aligned in the name cell of the results rows (set per board by the server) |
+| `showClub` / `showNation` | `true` | off | Club and/or nation, right-aligned in the name cell of the results rows (the server can set them per board) |
 | `logoUrl` | URL | `assets/logo.svg` | Top left logo |
 | `partnerLogoUrl` | URL | `assets/partners.png` | Top right logo |
 | `footerImageUrl` | URL | `assets/footer.png` | Footer banner (vertical) |
 | `scrollToFinished` | `true`, `false` | `true` | Scroll to the competitor who finished |
 | `browseAfterHighlight` | `true`, `false` | `false` | Browse the results after the highlight (ledwall) |
 | `clientId` | text | - | Client id for remote configuration |
-| `source` | `fixture` | - | Synthetic fixture (with `fixture=<id>`) instead of the server |
-| `disableScroll` | `true` | - | No automatic scrolling (screenshots) |
+| `source`, `fixture` | `fixture`, a fixture id | - | Play a synthetic fixture instead of the server |
+| `disableScroll` | `true` | - | Stops the paging through the results (screenshots); see the reference for what still scrolls |
 
 Example, a ledwall with five large rows:
 
@@ -102,7 +124,7 @@ The full reference is [docs/url-parameters.md](docs/url-parameters.md).
 
 ## Remote configuration and images
 
-The C123 Server admin page can set, per connected display, the layout and row count, the title, the image URLs and the scroll behaviour, and can force a refresh. The configuration travels on the server's `/ws/client` channel; see [docs/configuration.md](docs/configuration.md).
+The C123 Server admin page can set, per connected display, the layout and row count, the title, club and nation, the image URLs and the scroll behaviour, and can force a refresh. The configuration travels on the server's `/ws/client` channel; see [docs/configuration.md](docs/configuration.md).
 
 Default images live in `public/assets/` (`logo.svg`, `partners.png`, `footer.png`). An image set from the server's admin page wins over a URL parameter, which wins over the default.
 
@@ -112,7 +134,7 @@ Default images live in `public/assets/` (`logo.svg`, `partners.png`, `footer.png
 npm run dev          # development server
 npm run build        # production build
 npm test             # unit tests
-npm run test:e2e:ci  # end-to-end tests on synthetic fixtures
+npm run test:e2e:ci  # end-to-end tests on synthetic fixtures (once: npx playwright install chromium)
 npm run check:race   # the built board against a c123-server replaying a recording (local)
 ```
 
@@ -126,9 +148,9 @@ npm run check:race   # the built board against a c123-server replaying a recordi
 - [docs/fullpageos.md](docs/fullpageos.md) - FullPageOS on a Raspberry Pi
 - [docs/ledwall-wrapper.md](docs/ledwall-wrapper.md) - LED wall wrapper
 
-## Where this is going
+## Scope
 
-The first release of the new line is meant for the spring 2027 season; venues then move from the legacy releases to it. Kayak Cross boards are a later goal and not part of the current rebuild.
+Kayak Cross boards are a later goal and not part of this line.
 
 ## License
 

@@ -38,15 +38,15 @@ The wrapper is deployed alongside the scoreboard at `/ledwall.html`.
 Open in the browser on the source device:
 
 ```
-http://[server]/ledwall.html?width=768&height=384
+http://[web server]/ledwall.html?width=768&height=384
 ```
 
-Without a `url` parameter, the wrapper automatically loads the scoreboard from the same server with `?type=ledwall&displayRows=5`.
+Without a `url` parameter, the wrapper automatically loads the scoreboard from the same server with `?type=ledwall&displayRows=5`. That address has no `server` parameter, so the board searches the network for C123 Server; at a venue use the custom form below and name the server.
 
 ### Custom URL — Scoreboard with Parameters
 
 ```
-http://[server]/ledwall.html?url=http://[server]/?type=ledwall%26displayRows=8%26server=192.168.1.50:27123&width=768&height=384
+http://[web server]/ledwall.html?url=http://[web server]/?type=ledwall%26displayRows=8%26server=192.168.1.50:27123&width=768&height=384
 ```
 
 ### Custom URL — Other Content (H2R Graphics, etc.)
@@ -54,7 +54,7 @@ http://[server]/ledwall.html?url=http://[server]/?type=ledwall%26displayRows=8%2
 The wrapper is not scoreboard-specific. Use it with any web content:
 
 ```
-http://[server]/ledwall.html?url=http://192.168.1.100:8080/output&width=768&height=384
+http://[web server]/ledwall.html?url=http://192.168.1.100:8080/output&width=768&height=384
 ```
 
 This is useful when switching between scoreboard and other content (race info, promotions) using tools like H2R Graphics — all content needs to be wrapped to the correct panel dimensions.
@@ -69,10 +69,10 @@ This is useful when switching between scoreboard and other content (race info, p
 
 ## Setup with Raspberry Pi (FullPageOS)
 
-1. Build and deploy `dist/` to a web server (or serve locally)
+1. Serve the unpacked release zip (or the `dist/` folder of your own build) with a web server
 2. Set the URL in `/boot/firmware/fullpageos.txt`:
    ```
-   http://[webserver]/ledwall.html?width=768&height=384
+   http://[web server]/ledwall.html?width=768&height=384
    ```
 3. Reboot — the browser opens fullscreen, content renders in the top-left corner
 
