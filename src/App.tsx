@@ -101,7 +101,12 @@ export function ScoreboardContent() {
             {layoutMode !== 'ledwall' && (
               <TimeDisplay time={view.dayTime} visible={visibility.dayTime} />
             )}
-            <Title title={view.title} visible={visibility.title} />
+            <Title
+              title={view.title}
+              visible={visibility.title}
+              hasLogo={assets.logoUrl !== null}
+              hasPartner={assets.partnerLogoUrl !== null}
+            />
           </>
         }
         footer={<Footer visible={visibility.footer} imageUrl={assets.footerImageUrl} />}
@@ -165,6 +170,20 @@ function useServerUrl(server: string | null): ServerState {
   return server ? { status: 'ready', url: normalizeServerUrl(server) } : discovered
 }
 
+/** The logo of the waiting screens: what the board shows in that place, nothing if the operator emptied it */
+function HeaderLogo() {
+  const { logoUrl } = useAssets()
+  if (logoUrl === null) return null
+  return (
+    <img
+      src={logoUrl}
+      alt="Logo"
+      className={styles.headerLogo}
+      onError={(e) => { e.currentTarget.style.display = 'none' }}
+    />
+  )
+}
+
 /**
  * Discovery loading screen - styled as basic scoreboard layout
  */
@@ -172,12 +191,7 @@ function DiscoveryScreen() {
   return (
     <div className={styles.screenContainer}>
       <header className={styles.header}>
-        <img
-          src="assets/logo.svg"
-          alt="Logo"
-          className={styles.headerLogo}
-          onError={(e) => { e.currentTarget.style.display = 'none' }}
-        />
+        <HeaderLogo />
       </header>
 
       <main className={styles.main}>
@@ -202,12 +216,7 @@ function ErrorScreen({ message }: { message: string }) {
   return (
     <div className={styles.screenContainer}>
       <header className={styles.header}>
-        <img
-          src="assets/logo.svg"
-          alt="Logo"
-          className={styles.headerLogo}
-          onError={(e) => { e.currentTarget.style.display = 'none' }}
-        />
+        <HeaderLogo />
       </header>
 
       <main className={styles.errorMain}>

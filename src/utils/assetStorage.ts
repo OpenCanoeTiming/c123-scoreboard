@@ -3,9 +3,15 @@
  *
  * Stores custom logo and image URLs received via ConfigPush from C123 Server.
  * Supports relative URLs, absolute URLs, and data URIs.
+ *
+ * Each image has three states: not set (the default graphic), "none" (nothing is shown
+ * in that place) and an image.
  */
 
 const STORAGE_KEY = 'csb-assets'
+
+/** The stored and pushed value for a place that shows nothing. */
+export const NO_ASSET = 'none'
 
 /**
  * Asset configuration
@@ -23,9 +29,16 @@ export interface AssetConfig {
  * Default asset URLs (used as fallback)
  */
 export const DEFAULT_ASSETS: Required<AssetConfig> = {
-  logoUrl: 'assets/logo.svg',
-  partnerLogoUrl: 'assets/partners.png',
-  footerImageUrl: 'assets/footer.png',
+  logoUrl: 'assets/default-logo.svg',
+  partnerLogoUrl: 'assets/default-partner.svg',
+  footerImageUrl: 'assets/default-footer.svg',
+}
+
+const ASSET_KEYS = ['logoUrl', 'partnerLogoUrl', 'footerImageUrl'] as const
+
+/** An image, or "none" for a place that shows nothing. */
+function isAssetValue(value: unknown): value is string {
+  return typeof value === 'string' && (value.trim() === NO_ASSET || isValidAssetUrl(value))
 }
 
 /**
@@ -112,17 +125,11 @@ export function saveAssets(assets: AssetConfig): void {
   }
 
   try {
-    // Validate each asset URL before saving
+    // Validate each asset before saving
     const validated: AssetConfig = {}
-
-    if (assets.logoUrl && isValidAssetUrl(assets.logoUrl)) {
-      validated.logoUrl = assets.logoUrl.trim()
-    }
-    if (assets.partnerLogoUrl && isValidAssetUrl(assets.partnerLogoUrl)) {
-      validated.partnerLogoUrl = assets.partnerLogoUrl.trim()
-    }
-    if (assets.footerImageUrl && isValidAssetUrl(assets.footerImageUrl)) {
-      validated.footerImageUrl = assets.footerImageUrl.trim()
+    for (const key of ASSET_KEYS) {
+      const value = assets[key]
+      if (isAssetValue(value)) validated[key] = value.trim()
     }
 
     // Only save if we have at least one valid asset
@@ -152,17 +159,11 @@ export function loadAssets(): AssetConfig | null {
 
     const parsed = JSON.parse(stored) as AssetConfig
 
-    // Validate each URL after loading
+    // Validate each value after loading
     const validated: AssetConfig = {}
-
-    if (parsed.logoUrl && isValidAssetUrl(parsed.logoUrl)) {
-      validated.logoUrl = parsed.logoUrl
-    }
-    if (parsed.partnerLogoUrl && isValidAssetUrl(parsed.partnerLogoUrl)) {
-      validated.partnerLogoUrl = parsed.partnerLogoUrl
-    }
-    if (parsed.footerImageUrl && isValidAssetUrl(parsed.footerImageUrl)) {
-      validated.footerImageUrl = parsed.footerImageUrl
+    for (const key of ASSET_KEYS) {
+      const value = parsed[key]
+      if (isAssetValue(value)) validated[key] = value
     }
 
     return Object.keys(validated).length > 0 ? validated : null
@@ -223,38 +224,47 @@ export function clearAsset(key: keyof AssetConfig): void {
 /**
  * Parse asset URLs from URL parameters
  *
- * Only accepts relative and absolute URLs (not data URIs - too large for URL params)
+ * Only accepts relative and absolute URLs (not data URIs - too large for URL params) and "none"
  *
  * @returns Asset configuration from URL params (data URIs filtered out)
  */
-export function getAssetsFromUrlParams(): AssetConfig {
-  if (typeof window === 'undefined') {
+export function getAssetsFromUrlParams(search?: string): AssetConfig {
+  if (search === undefined && typeof window === 'undefined') {
     return {}
   }
 
-  const params = new URLSearchParams(window.location.search)
+  const params = new URLSearchParams(search ?? window.location.search)
   const assets: AssetConfig = {}
 
-  const logoUrl = params.get('logoUrl')
-  if (logoUrl && isValidAssetUrl(logoUrl) && !isDataUri(logoUrl)) {
-    assets.logoUrl = logoUrl
-  } else if (logoUrl && isDataUri(logoUrl)) {
-    console.warn('assetStorage: Data URI not allowed in URL params for logoUrl (use ConfigPush instead)')
-  }
-
-  const partnerLogoUrl = params.get('partnerLogoUrl')
-  if (partnerLogoUrl && isValidAssetUrl(partnerLogoUrl) && !isDataUri(partnerLogoUrl)) {
-    assets.partnerLogoUrl = partnerLogoUrl
-  } else if (partnerLogoUrl && isDataUri(partnerLogoUrl)) {
-    console.warn('assetStorage: Data URI not allowed in URL params for partnerLogoUrl (use ConfigPush instead)')
-  }
-
-  const footerImageUrl = params.get('footerImageUrl')
-  if (footerImageUrl && isValidAssetUrl(footerImageUrl) && !isDataUri(footerImageUrl)) {
-    assets.footerImageUrl = footerImageUrl
-  } else if (footerImageUrl && isDataUri(footerImageUrl)) {
-    console.warn('assetStorage: Data URI not allowed in URL params for footerImageUrl (use ConfigPush instead)')
+  for (const key of ASSET_KEYS) {
+    const value = params.get(key)
+    if (!value) continue
+    if (value === NO_ASSET || (isValidAssetUrl(value) && !isDataUri(value))) {
+      assets[key] = value
+    } else if (isDataUri(value)) {
+      console.warn(`assetStorage: Data URI not allowed in URL params for ${key} (use ConfigPush instead)`)
+    }
   }
 
   return assets
+}
+
+/**
+ * What the board shows in each place: an image URL, "none" for nothing, and the key left out where the
+ * default graphic shows. Priority: a pushed image, then the URL parameter, then a pushed none.
+ *
+ * @param search - the page's query string; the current page when omitted
+ */
+export function shownAssets(search?: string): AssetConfig {
+  const stored = loadAssets() ?? {}
+  const fromUrl = getAssetsFromUrlParams(search)
+  const shown: AssetConfig = {}
+  for (const key of ASSET_KEYS) {
+    const pushed = stored[key]
+    const param = fromUrl[key]
+    if (pushed && pushed !== NO_ASSET) shown[key] = pushed
+    else if (param) shown[key] = param
+    else if (pushed === NO_ASSET) shown[key] = NO_ASSET
+  }
+  return shown
 }

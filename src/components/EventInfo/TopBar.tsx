@@ -9,10 +9,10 @@ import styles from './TopBar.module.css'
 interface TopBarProps {
   /** Whether the component is visible */
   visible?: boolean
-  /** Optional event logo URL */
-  logoUrl?: string
-  /** Optional partner/sponsor logo URL */
-  partnerLogoUrl?: string
+  /** Event logo URL; not given: the default graphic, null: nothing */
+  logoUrl?: string | null
+  /** Partner/sponsor logo URL; not given: the default graphic, null: nothing */
+  partnerLogoUrl?: string | null
 }
 
 /**
@@ -60,8 +60,10 @@ export function TopBar({
   }
 
   // Use fallback URL if error occurred or URL not provided
-  const effectiveLogoUrl = logoError ? DEFAULT_ASSETS.logoUrl : (logoUrl || DEFAULT_ASSETS.logoUrl)
-  const effectivePartnerLogoUrl = partnerLogoError ? DEFAULT_ASSETS.partnerLogoUrl : (partnerLogoUrl || DEFAULT_ASSETS.partnerLogoUrl)
+  const effectiveLogoUrl = logoError ? DEFAULT_ASSETS.logoUrl : (logoUrl === undefined ? DEFAULT_ASSETS.logoUrl : logoUrl)
+  const effectivePartnerLogoUrl = partnerLogoError
+    ? DEFAULT_ASSETS.partnerLogoUrl
+    : (partnerLogoUrl === undefined ? DEFAULT_ASSETS.partnerLogoUrl : partnerLogoUrl)
 
   const layoutClass = layoutMode === 'ledwall' ? styles.ledwall : ''
 
@@ -72,21 +74,25 @@ export function TopBar({
       data-layout-mode={layoutMode}
     >
       <div className={styles.left}>
-        <img
-          src={effectiveLogoUrl}
-          alt="Event logo"
-          className={styles.logo}
-          onError={handleLogoError}
-        />
+        {effectiveLogoUrl && (
+          <img
+            src={effectiveLogoUrl}
+            alt="Event logo"
+            className={styles.logo}
+            onError={handleLogoError}
+          />
+        )}
       </div>
 
       <div className={styles.right}>
-        <img
-          src={effectivePartnerLogoUrl}
-          alt="Partner logo"
-          className={styles.partnerLogo}
-          onError={handlePartnerLogoError}
-        />
+        {effectivePartnerLogoUrl && (
+          <img
+            src={effectivePartnerLogoUrl}
+            alt="Partner logo"
+            className={styles.partnerLogo}
+            onError={handlePartnerLogoError}
+          />
+        )}
       </div>
     </div>
   )

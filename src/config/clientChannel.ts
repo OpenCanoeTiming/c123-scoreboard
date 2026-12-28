@@ -4,7 +4,15 @@
 // then the page loads the new URL. The socket, the page and the Clock are injected.
 import type { Clock, TimerHandle } from '../clock/clock'
 import type { SocketHandlers } from '../transport/transport'
-import { clearAsset, isValidAssetUrl, loadAssets, saveAssets, type AssetConfig } from '../utils/assetStorage'
+import {
+  NO_ASSET,
+  clearAsset,
+  isValidAssetUrl,
+  loadAssets,
+  saveAssets,
+  shownAssets,
+  type AssetConfig,
+} from '../utils/assetStorage'
 
 export type { SocketHandlers }
 
@@ -31,7 +39,7 @@ export type ClientPage = {
 type AssetKey = keyof AssetConfig
 const ASSET_KEYS: readonly AssetKey[] = ['logoUrl', 'partnerLogoUrl', 'footerImageUrl']
 
-/** ConfigPush `data`; a `null` asset resets it to the default. */
+/** ConfigPush `data`; an asset is an image, "none" for nothing, or `null` for the default graphic. */
 export type ConfigPushData = {
   clientId?: string
   type?: 'vertical' | 'ledwall'
@@ -106,7 +114,7 @@ function applyAssets(pushed: ConfigPushData['assets']): boolean {
         delete next[key]
         changed = true
       }
-    } else if (value && isValidAssetUrl(value)) {
+    } else if (value && (value === NO_ASSET || isValidAssetUrl(value))) {
       next[key] = value
       if (current[key] !== value) changed = true
     }
@@ -129,6 +137,9 @@ export function startClientChannel(o: ClientChannelOptions): () => void {
   const sendState = (applied: ConfigPushData) => {
     const params = new URL(o.page.href()).searchParams
     const scroll = params.get('scrollToFinished')
+    // What the board really shows: "none" where nothing, an image, left out where the default graphic
+    const shown = shownAssets(new URL(o.page.href()).search)
+    const reportedAssets = Object.keys(shown).length > 0 ? shown : undefined
     const message = {
       type: 'ClientState',
       timestamp: new Date(o.clock.now()).toISOString(),
@@ -142,13 +153,7 @@ export function startClientChannel(o: ClientChannelOptions): () => void {
           browseAfterHighlight: params.get('browseAfterHighlight') === 'true' || (applied.browseAfterHighlight ?? false),
           showClub: params.get('showClub') === 'true' || (applied.showClub ?? false),
           showNation: params.get('showNation') === 'true' || (applied.showNation ?? false),
-          assets: applied.assets
-            ? {
-                logoUrl: applied.assets.logoUrl || undefined,
-                partnerLogoUrl: applied.assets.partnerLogoUrl || undefined,
-                footerImageUrl: applied.assets.footerImageUrl || undefined,
-              }
-            : undefined,
+          assets: reportedAssets,
         },
         version: o.version,
         capabilities: CAPABILITIES,
