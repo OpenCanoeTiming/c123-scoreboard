@@ -252,6 +252,26 @@ describe('client channel: ConfigPush', () => {
     t.stop()
   })
 
+  it('two boards of one browser profile keep their own images and do not reload each other', () => {
+    const all = { assets: { logoUrl: 'none', partnerLogoUrl: null, footerImageUrl: null } }
+    const other = { assets: { logoUrl: '/y.png', partnerLogoUrl: null, footerImageUrl: null } }
+    const x = setup('http://board.local/?type=vertical&clientId=x')
+    x.last().on.open()
+    x.push({ clientId: 'x', ...all })
+    const y = setup('http://board.local/?type=vertical&clientId=y')
+    y.last().on.open()
+    y.push({ clientId: 'y', ...other })
+    // each board already shows its own state: the same pushes again change nothing
+    x.push({ clientId: 'x', ...all })
+    y.push({ clientId: 'y', ...other })
+    expect(x.navigations).toHaveLength(1)
+    expect(y.navigations).toHaveLength(1)
+    expect(loadAssets('x')).toEqual({ logoUrl: 'none' })
+    expect(loadAssets('y')).toEqual({ logoUrl: '/y.png' })
+    x.stop()
+    y.stop()
+  })
+
   it('changes nothing and does not reload when the page already shows the pushed configuration', () => {
     localStorage.setItem('c123-clientId', 'a')
     const t = setup('http://board.local/?type=ledwall&displayRows=8')

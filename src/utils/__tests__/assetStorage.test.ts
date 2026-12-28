@@ -264,4 +264,23 @@ describe('assetStorage', () => {
       expect(shownAssets('')).toEqual({ logoUrl: 'none' })
     })
   })
+
+  describe('one browser profile, several boards', () => {
+    it('keeps the images of each clientId apart, so boards with different settings cannot overwrite each other', () => {
+      saveAssets({ logoUrl: 'none' }, 'x')
+      saveAssets({ logoUrl: '/y.png', footerImageUrl: 'none' }, 'y')
+      expect(loadAssets('x')).toEqual({ logoUrl: 'none' })
+      expect(loadAssets('y')).toEqual({ logoUrl: '/y.png', footerImageUrl: 'none' })
+      clearAssets('x')
+      expect(loadAssets('x')).toBeNull()
+      expect(loadAssets('y')).not.toBeNull()
+    })
+
+    it('reads the clientId of the page from the URL parameter when none is given', () => {
+      saveAssets({ logoUrl: 'none' }, 'x')
+      saveAssets({ logoUrl: '/y.png' }, 'y')
+      expect(shownAssets('?clientId=x')).toEqual({ logoUrl: 'none' })
+      expect(shownAssets('?clientId=y')).toEqual({ logoUrl: '/y.png' })
+    })
+  })
 })
