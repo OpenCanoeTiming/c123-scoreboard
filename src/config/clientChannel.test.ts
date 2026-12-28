@@ -213,6 +213,45 @@ describe('client channel: ConfigPush', () => {
     t.stop()
   })
 
+  it('a pushed none empties the place, is kept for a reload and is reported as none', () => {
+    const t = setup('http://board.local/?type=vertical')
+    t.last().on.open()
+    t.push({ assets: { logoUrl: 'none', partnerLogoUrl: null, footerImageUrl: '/f.png' } })
+    expect(loadAssets()).toEqual({ logoUrl: 'none', footerImageUrl: '/f.png' })
+    expect(t.navigations).toHaveLength(1)
+    const current = (t.last().sent[1] as { data: { current: { assets: unknown } } }).data.current
+    expect(current.assets).toEqual({ logoUrl: 'none', footerImageUrl: '/f.png' })
+    t.stop()
+  })
+
+  it('does not reload for a push of all three keys that changes nothing', () => {
+    saveAssets({ logoUrl: 'none', footerImageUrl: '/f.png' })
+    const t = setup('http://board.local/?type=vertical')
+    t.last().on.open()
+    t.push({ assets: { logoUrl: 'none', partnerLogoUrl: null, footerImageUrl: '/f.png' } })
+    expect(t.navigations).toEqual([])
+    t.stop()
+  })
+
+  it('reloads when none returns to the default graphic, and drops the stored value', () => {
+    saveAssets({ logoUrl: 'none' })
+    const t = setup('http://board.local/?type=vertical')
+    t.last().on.open()
+    t.push({ assets: { logoUrl: null, partnerLogoUrl: null, footerImageUrl: null } })
+    expect(loadAssets()).toBeNull()
+    expect(t.navigations).toHaveLength(1)
+    t.stop()
+  })
+
+  it('reports what the board shows on connect, leaving out the default graphic', () => {
+    saveAssets({ partnerLogoUrl: 'none' })
+    const t = setup('http://board.local/?type=vertical&logoUrl=/param.png')
+    t.last().on.open()
+    const current = (t.last().sent[0] as { data: { current: { assets: unknown } } }).data.current
+    expect(current.assets).toEqual({ logoUrl: '/param.png', partnerLogoUrl: 'none' })
+    t.stop()
+  })
+
   it('changes nothing and does not reload when the page already shows the pushed configuration', () => {
     localStorage.setItem('c123-clientId', 'a')
     const t = setup('http://board.local/?type=ledwall&displayRows=8')
