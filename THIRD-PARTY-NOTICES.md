@@ -75,7 +75,9 @@ The complete list of contributors can be found at:
 
 All five families are published under the SIL Open Font License, Version 1.1
 (https://openfontlicense.org). The copyright lines below are the ones stored in
-the font files.
+the font files. The full licence text for each family, with that family's
+copyright line, is in the `fonts/LICENSES/` folder of the release zip, one
+`OFL-<family>.txt` file per family.
 
 | Family | Copyright |
 |---|---|

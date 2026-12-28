@@ -72,8 +72,9 @@ This is useful when switching between scoreboard and other content (race info, p
 1. Serve the unpacked release zip (or the `dist/` folder of your own build) with a web server
 2. Set the URL in `/boot/firmware/fullpageos.txt`:
    ```
-   http://[web server]/ledwall.html?width=768&height=384
+   http://[web server]/ledwall.html?url=http://[web server]/?type=ledwall%26displayRows=5%26server=[c123-server]:27123&width=768&height=384
    ```
+   The address names the server, because at a venue the board may not find it on its own (see the custom form above).
 3. Reboot — the browser opens fullscreen, content renders in the top-left corner
 
 ## Common Panel Sizes
