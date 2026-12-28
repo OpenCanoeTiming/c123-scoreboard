@@ -32,6 +32,10 @@ jobs:
     if: ${{ needs.release-please.outputs.releases_created == 'true' }}
     permissions:
       contents: write
+    # The contract package comes from GitHub Packages (see .npmrc); the
+    # build job in ci.yml reads it with the same secret.
+    env:
+      NODE_AUTH_TOKEN: ${{ secrets.NODE_AUTH_TOKEN }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -50,6 +54,7 @@ jobs:
 
       - name: Package dist into zip
         run: |
+          cp LICENSE THIRD-PARTY-NOTICES.md dist/
           cd dist
           zip -r "../c123-scoreboard-${{ needs.release-please.outputs.tag_name }}.zip" .
 
