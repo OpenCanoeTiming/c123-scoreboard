@@ -13,7 +13,9 @@ test.describe('places the operator emptied', () => {
     })
   })
 
-  test('vertical: no images, the title starts at the left edge, no footer strip', async ({ page }) => {
+  test('vertical: no images, the title starts at the left edge, no footer strip', async ({
+    page,
+  }) => {
     await openFixture(page, 'type=vertical&disableScroll=true', { steps: 'end', settle: true })
     await expect(page.getByTestId('topbar').locator('img')).toHaveCount(0)
     await expect(page.getByTestId('footer')).toHaveCount(0)
@@ -41,4 +43,31 @@ test.describe('places the operator emptied', () => {
     await expect(page.getByTestId('topbar').locator('img')).toHaveCount(2)
     await expect(page.getByTestId('footer').locator('img')).toHaveCount(1)
   })
+})
+
+// A wide partner image is cut to the box of its layout, and the box sits at the right edge of the bar: a
+// percentage in the width limit once made the box take the width of the uncut image and the logo drifted left.
+test.describe('a wide partner logo', () => {
+  const wide =
+    'data:image/svg+xml;utf8,' +
+    encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="80"><rect width="240" height="80" fill="#c00"/></svg>'
+    )
+
+  for (const [type, size] of [
+    ['vertical', { width: 1080, height: 1920 }],
+    ['ledwall', { width: 960, height: 576 }],
+  ] as const) {
+    test(`${type}: the partner logo ends at the right edge`, async ({ page }) => {
+      await page.setViewportSize(size)
+      await page.addInitScript((src) => {
+        localStorage.setItem('csb-assets', JSON.stringify({ partnerLogoUrl: src }))
+      }, wide)
+      await openFixture(page, `type=${type}&disableScroll=true`, { steps: 'end', settle: true })
+      const img = page.getByTestId('topbar').locator('img[class*="partnerLogo"]')
+      await expect(img).toHaveCount(1)
+      const right = await img.evaluate((el) => window.innerWidth - el.getBoundingClientRect().right)
+      expect(right).toBeLessThanOrEqual(16.5)
+    })
+  }
 })
