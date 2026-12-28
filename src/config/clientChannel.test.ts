@@ -379,6 +379,35 @@ describe('client channel: club and nation switches', () => {
   })
 })
 
+describe('client channel: a push that carries only images', () => {
+  const IMAGES = { assets: { logoUrl: null, partnerLogoUrl: null, footerImageUrl: null } }
+
+  it('leaves a hand-typed title, club and nation switch in the address, as the server sends nothing else to a board without a record', () => {
+    const t = setup('http://board.local/?server=scoreboard-host%3A27123&type=ledwall&customTitle=Finals&showClub=true&showNation=true')
+    t.last().on.open()
+    t.push(IMAGES)
+    expect(t.navigations).toEqual([])
+    t.stop()
+  })
+
+  it('does not reload a board opened with server=host:port when nothing changed', () => {
+    const t = setup('http://board.local/?server=scoreboard-host:27123')
+    t.last().on.open()
+    t.push(IMAGES)
+    expect(t.navigations).toEqual([])
+    t.stop()
+  })
+
+  it('keeps the hand-typed values when the images change and the board reloads', () => {
+    const t = setup('http://board.local/?customTitle=Finals&showClub=true')
+    t.push({ assets: { logoUrl: 'none', partnerLogoUrl: null, footerImageUrl: null } })
+    const url = new URL(t.navigations[0]!)
+    expect(url.searchParams.get('customTitle')).toBe('Finals')
+    expect(url.searchParams.get('showClub')).toBe('true')
+    t.stop()
+  })
+})
+
 describe('client channel: ClientState reports the club and nation switches', () => {
   it('from the page URL', () => {
     const t = setup('http://board.local/?showClub=true&showNation=true')
