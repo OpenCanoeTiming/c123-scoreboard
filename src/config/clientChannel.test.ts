@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createFakeClock } from '../clock/fakeClock'
 import { loadAssets, saveAssets } from '../utils/assetStorage'
 import {
@@ -270,6 +270,30 @@ describe('client channel: ConfigPush', () => {
     expect(loadAssets('y')).toEqual({ logoUrl: '/y.png' })
     x.stop()
     y.stop()
+  })
+
+  it('does not reload when the browser refuses to store the pushed images, or the same push would loop', () => {
+    const t = setup('http://board.local/?type=vertical&clientId=x')
+    t.last().on.open()
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError')
+    })
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    t.push({ clientId: 'x', assets: { logoUrl: '/big.png', partnerLogoUrl: null, footerImageUrl: null } })
+    setItem.mockRestore()
+    warn.mockRestore()
+    expect(t.navigations).toEqual([])
+    t.stop()
+  })
+
+  it('drops the plain-key copy of the images when a board with a clientId stores its own', () => {
+    saveAssets({ footerImageUrl: '/old.png' })
+    const t = setup('http://board.local/?type=vertical&clientId=x')
+    t.last().on.open()
+    t.push({ clientId: 'x', assets: { logoUrl: '/x.png', partnerLogoUrl: null, footerImageUrl: null } })
+    expect(localStorage.getItem('csb-assets')).toBeNull()
+    expect(loadAssets('x')).toEqual({ logoUrl: '/x.png' })
+    t.stop()
   })
 
   it('changes nothing and does not reload when the page already shows the pushed configuration', () => {
