@@ -31,7 +31,7 @@
 /* Main event logo */
 .logo {
   max-height: 80px;
-  max-width: min(100%, 120px);
+  max-width: 120px;
   width: auto;
   height: auto;
   object-fit: contain;
@@ -40,7 +40,7 @@
 /* Partner/sponsor logo */
 .partnerLogo {
   max-height: 70px;
-  max-width: min(100%, 100px);
+  max-width: 100px;
   width: auto;
   height: auto;
   object-fit: contain;
@@ -73,12 +73,12 @@
 
 .ledwall .logo {
   max-height: 55px;
-  max-width: min(100%, 100px);
+  max-width: 100px;
 }
 
 .ledwall .partnerLogo {
   max-height: 45px;
-  max-width: min(100%, 80px);
+  max-width: 80px;
 }
 
 .ledwall .logoPlaceholder {
