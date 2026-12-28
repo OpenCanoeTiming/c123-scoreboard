@@ -22,15 +22,15 @@ The server sends `ConfigPush` when the display connects and whenever the operato
 | `clientId` | stored in `localStorage`, set in the address |
 | `type` | `vertical` or `ledwall`; set in the address |
 | `displayRows` | set in the address; without it the board counts the rows that fit, but a push without it leaves an earlier value in the address |
-| `customTitle` | replaces the event name; set in the address, or removed from it if the push lacks it |
-| `showClub`, `showNation` | club and nation in the results rows; set in the address, or removed from it if the push lacks them (off) |
+| `customTitle` | replaces the event name; set in the address, or removed from it if the push lacks it (not when the push holds only `assets`) |
+| `showClub`, `showNation` | club and nation in the results rows; set in the address, or removed from it if the push lacks them (off; not when the push holds only `assets`) |
 | `scrollToFinished`, `browseAfterHighlight` | set in the address |
 | `assets.logoUrl`, `assets.partnerLogoUrl`, `assets.footerImageUrl` | an `http(s)` URL, a relative path or a `data:image/` URI is an image; `"none"` means show nothing in that place; `null` means the default graphic. Images and `"none"` are stored in `localStorage` (key `csb-assets:<clientId>`, or `csb-assets` for a board without a clientId, so boards of one browser profile do not overwrite each other), `null` removes the stored value |
 | `label`, `raceFilter`, `showOnCourse`, `showResults` | not used by the board |
 
 The board applies a push by writing the layout values into its own address and loading it again; images and `clientId` go to `localStorage`. The server always sends all three image keys, so the page reloads only when the address or what is stored really changed. A rejected image URL (`javascript:`, `vbscript:`, `ftp:`, `file:`, `mailto:`, `tel:`, or a malformed one) is ignored without a message.
 
-Because the push rewrites the address, a `customTitle`, `showClub` or `showNation` typed by hand is removed by the next push that leaves it out.
+Because the push rewrites the address, a `customTitle`, `showClub` or `showNation` typed by hand is removed by the next push that has other fields and leaves it out. A push that holds only `assets`, which is all a board without a record receives, leaves them in the address.
 
 ## Image priority
 

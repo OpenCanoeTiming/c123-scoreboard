@@ -143,10 +143,10 @@ A display that is connected to C123 Server receives its configuration from the a
 |------------|-----------------------|
 | `type`, `displayRows`, `scrollToFinished`, `browseAfterHighlight` | sets the parameter of the same name, if the push has it |
 | `clientId` | sets `clientId` and stores it in the browser |
-| `customTitle`, `showClub`, `showNation` | sets the parameter if the push has it, otherwise removes it from the address |
+| `customTitle`, `showClub`, `showNation` | sets the parameter if the push has it, otherwise removes it from the address; a push that carries nothing but `assets` leaves them alone |
 | `assets` | stored in the browser, not in the address (see `logoUrl`) |
 
-So a `customTitle`, `showClub` or `showNation` typed by hand is removed by the next push that leaves it out. `category`, `server`, `source` and `disableScroll` are never touched. A `ForceRefresh` message from the server only reloads the page.
+So a `customTitle`, `showClub` or `showNation` typed by hand is removed by the next push that has other fields and leaves it out. The push a board without a record receives holds only the three image keys, and it keeps what was typed. `category`, `server`, `source` and `disableScroll` are never touched. A `ForceRefresh` message from the server only reloads the page.
 
 ## Examples
 

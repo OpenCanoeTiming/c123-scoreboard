@@ -127,6 +127,12 @@ function applyAssets(pushed: ConfigPushData['assets'], clientId: string | null):
   return changed
 }
 
+/** Same parameters, whatever the spelling of the address text (`:` against `%3A`). */
+function sameParameters(a: URL, b: URL): boolean {
+  const pairs = (u: URL) => [...u.searchParams].map(([k, v]) => `${k}=${v}`).join('&')
+  return a.origin + a.pathname + a.hash === b.origin + b.pathname + b.hash && pairs(a) === pairs(b)
+}
+
 /** Starts the channel; returns stop. */
 export function startClientChannel(o: ClientChannelOptions): () => void {
   const base = o.serverUrl.replace(/\/+$/, '').replace(/^http/, 'ws')
@@ -173,18 +179,22 @@ export function startClientChannel(o: ClientChannelOptions): () => void {
     }
     if (data.type !== undefined) url.searchParams.set('type', data.type)
     if (data.displayRows !== undefined) url.searchParams.set('displayRows', String(data.displayRows))
-    // The server leaves unset fields out of the push (CLIENT-CONFIG), so no customTitle means none is wanted
-    if (data.customTitle) url.searchParams.set('customTitle', data.customTitle)
-    else url.searchParams.delete('customTitle')
-    // Likewise for the club and nation switches: unset means the board's default, both off
-    for (const key of ['showClub', 'showNation'] as const) {
-      if (data[key] !== undefined) url.searchParams.set(key, String(data[key]))
-      else url.searchParams.delete(key)
+    // A push of nothing but images (what a board without a record gets) says nothing about these three, so the
+    // values typed into the address stay. Otherwise the server leaves unset fields out of the push, so no
+    // customTitle means none is wanted, and unset club and nation switches mean the board's default, both off.
+    const imagesOnly = Object.keys(data).every((key) => key === 'assets')
+    if (!imagesOnly) {
+      if (data.customTitle) url.searchParams.set('customTitle', data.customTitle)
+      else url.searchParams.delete('customTitle')
+      for (const key of ['showClub', 'showNation'] as const) {
+        if (data[key] !== undefined) url.searchParams.set(key, String(data[key]))
+        else url.searchParams.delete(key)
+      }
     }
     if (data.scrollToFinished !== undefined) url.searchParams.set('scrollToFinished', String(data.scrollToFinished))
     if (data.browseAfterHighlight !== undefined)
       url.searchParams.set('browseAfterHighlight', String(data.browseAfterHighlight))
-    if (url.href !== o.page.href() || assetsChanged) o.page.navigate(url.href)
+    if (!sameParameters(url, new URL(o.page.href())) || assetsChanged) o.page.navigate(url.href)
     sendState(data)
   }
 
