@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import {
   normalizeServerUrl,
+  getSubnetsToScan,
   getClientIdFromUrl,
   getStoredClientId,
   saveClientId,
@@ -315,5 +316,39 @@ describe('normalizeServerUrl', () => {
     expect(normalizeServerUrl('http://192.168.1.50/api')).toBe(
       'http://192.168.1.50:27123/api'
     )
+  })
+})
+
+// A connect that nobody answers stays open in the browser until the system gives up, and about
+// 256 of them stop every other HTTP request of the browser, so one scan may leave only the
+// page's own subnet behind.
+describe('getSubnetsToScan', () => {
+  const stubHostname = (hostname: string) => {
+    Object.defineProperty(window, 'location', {
+      value: { ...originalLocation, hostname },
+      writable: true,
+    })
+  }
+
+  afterEach(() => {
+    Object.defineProperty(window, 'location', {
+      value: originalLocation,
+      writable: true,
+    })
+  })
+
+  it('scans the own /24 of a page opened by IP address, nothing guessed', () => {
+    stubHostname('10.20.30.40')
+    expect(getSubnetsToScan()).toEqual(['10.20.30'])
+  })
+
+  it('scans 127.0.0 for a page on localhost', () => {
+    stubHostname('localhost')
+    expect(getSubnetsToScan()).toEqual(['127.0.0'])
+  })
+
+  it('scans nothing when the page is opened by a host name', () => {
+    stubHostname('timing.example.org')
+    expect(getSubnetsToScan()).toEqual([])
   })
 })
