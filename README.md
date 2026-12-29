@@ -27,7 +27,7 @@ c123-xml-tools           standalone browser tools for Canoe123 XML files
 
 ## Features
 
-- **Finds the server by itself** - tries the last server it used, then scans the local network, or takes `?server=host:port` (see [troubleshooting](docs/troubleshooting.md#the-board-does-not-find-the-server) for the limits)
+- **Finds the server by itself** - tries the last server it used, then scans the /24 network of its own page address (nothing when the page is opened by a host name), or takes `?server=host:port` (see [troubleshooting](docs/troubleshooting.md#the-board-does-not-find-the-server) for the limits)
 - **Two layouts** - vertical (portrait TV) and ledwall (wide LED panels), chosen by aspect ratio or `?type=`
 - **Two runs** - the vertical layout shows both run times of a two-run class, as the server states them; the LED wall shows one time per athlete (the result time)
 - **Finish highlight** - scrolls to and highlights the competitor who just finished
@@ -61,7 +61,7 @@ Each release has a ready build, so a venue needs no Node.js and no token.
 1. Download `c123-scoreboard-vX.Y.Z.zip` from the [Releases](https://github.com/OpenCanoeTiming/c123-scoreboard/releases) page (use a 4.x release with c123-server 2.x).
 2. Unpack it.
 3. Serve the folder with any static web server on the venue network.
-4. Open it with the address of the laptop that runs c123-server: `http://<web server>/?server=<laptop>:27123`. Without `?server=` the board searches the network.
+4. Open it with the address of the laptop that runs c123-server: `http://<web server>/?server=<laptop>:27123`. Without `?server=` the board tries the last server it found, then only the /24 network of the web server's address; a page opened by a host name searches nothing, so give `?server=` there.
 
 The c123-server installer does not install the board; it is a separate download. The zip also holds `ledwall.html` (see below), `LICENSE` and `THIRD-PARTY-NOTICES.md`.
 

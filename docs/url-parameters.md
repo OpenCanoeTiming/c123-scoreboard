@@ -38,7 +38,7 @@ A value other than the ones listed counts as the default, except `displayRows` (
 ?server=192.168.1.50:27123
 ```
 
-The address of the laptop that runs C123 Server (`host:port`, default port 27123). A bare host gets port 27123 (an `https://` address gets none). With `?server=` the board does not search. Without it the board tries the server it used last, then scans the local network ([troubleshooting](troubleshooting.md#the-board-does-not-find-the-server) lists what is scanned). Use `?server=` on every venue display.
+The address of the laptop that runs C123 Server (`host:port`, default port 27123). A bare host gets port 27123 (an `https://` address gets none). With `?server=` the board does not search. Without it the board tries the server it used last, then scans the /24 network of its own page address (nothing when the page is opened by a host name; [troubleshooting](troubleshooting.md#the-board-does-not-find-the-server) lists what is scanned). Use `?server=` on every venue display.
 
 ### source, fixture
 
