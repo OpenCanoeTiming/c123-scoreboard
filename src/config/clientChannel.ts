@@ -115,8 +115,10 @@ function applyAssets(pushed: ConfigPushData['assets'], clientId: string | null):
         changed = true
       }
     } else if (value && (value === NO_ASSET || isValidAssetUrl(value))) {
-      next[key] = value
-      if (current[key] !== value) changed = true
+      // Stored trimmed, so the comparison uses the same form or a blank at the end would reload the page forever
+      const stored = value.trim()
+      next[key] = stored
+      if (current[key] !== stored) changed = true
     }
   }
   if (changed) {
