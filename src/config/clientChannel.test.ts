@@ -203,6 +203,17 @@ describe('client channel: ConfigPush', () => {
     t.stop()
   })
 
+  it('an address with blanks at its end is stored trimmed and does not reload the page again', () => {
+    const t = setup('http://board.local/?type=vertical')
+    t.last().on.open()
+    const push = { assets: { logoUrl: '/logo.png  ', partnerLogoUrl: null, footerImageUrl: null } }
+    t.push(push)
+    expect(t.navigations).toHaveLength(1)
+    t.push(push)
+    expect(t.navigations).toHaveLength(1)
+    t.stop()
+  })
+
   it('a null asset resets it to the default and reloads the page', () => {
     saveAssets({ logoUrl: '/custom/logo.png', footerImageUrl: '/custom/footer.png' })
     const t = setup('http://board.local/?type=vertical')
