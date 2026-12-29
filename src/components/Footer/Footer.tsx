@@ -8,8 +8,8 @@ import styles from './Footer.module.css'
 interface FooterProps {
   /** Whether the footer is visible */
   visible?: boolean
-  /** Optional sponsor banner image URL */
-  imageUrl?: string
+  /** Sponsor banner image URL; not given: the default graphic, null: nothing, so no strip is drawn */
+  imageUrl?: string | null
 }
 
 /**
@@ -32,7 +32,8 @@ export function Footer({ visible = true, imageUrl }: FooterProps) {
     setImageError(true)
   }, [imageUrl])
 
-  if (!visible) {
+  // An empty footer renders nothing, so the layout can drop the strip and give its height to the rows
+  if (!visible || imageUrl === null) {
     return null
   }
 

@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createFakeClock } from '../clock/fakeClock'
 import { loadAssets, saveAssets } from '../utils/assetStorage'
 import {
@@ -213,6 +213,89 @@ describe('client channel: ConfigPush', () => {
     t.stop()
   })
 
+  it('a pushed none empties the place, is kept for a reload and is reported as none', () => {
+    const t = setup('http://board.local/?type=vertical')
+    t.last().on.open()
+    t.push({ assets: { logoUrl: 'none', partnerLogoUrl: null, footerImageUrl: '/f.png' } })
+    expect(loadAssets()).toEqual({ logoUrl: 'none', footerImageUrl: '/f.png' })
+    expect(t.navigations).toHaveLength(1)
+    const current = (t.last().sent[1] as { data: { current: { assets: unknown } } }).data.current
+    expect(current.assets).toEqual({ logoUrl: 'none', footerImageUrl: '/f.png' })
+    t.stop()
+  })
+
+  it('does not reload for a push of all three keys that changes nothing', () => {
+    saveAssets({ logoUrl: 'none', footerImageUrl: '/f.png' })
+    const t = setup('http://board.local/?type=vertical')
+    t.last().on.open()
+    t.push({ assets: { logoUrl: 'none', partnerLogoUrl: null, footerImageUrl: '/f.png' } })
+    expect(t.navigations).toEqual([])
+    t.stop()
+  })
+
+  it('reloads when none returns to the default graphic, and drops the stored value', () => {
+    saveAssets({ logoUrl: 'none' })
+    const t = setup('http://board.local/?type=vertical')
+    t.last().on.open()
+    t.push({ assets: { logoUrl: null, partnerLogoUrl: null, footerImageUrl: null } })
+    expect(loadAssets()).toBeNull()
+    expect(t.navigations).toHaveLength(1)
+    t.stop()
+  })
+
+  it('reports what the board shows on connect, leaving out the default graphic', () => {
+    saveAssets({ partnerLogoUrl: 'none' })
+    const t = setup('http://board.local/?type=vertical&logoUrl=/param.png')
+    t.last().on.open()
+    const current = (t.last().sent[0] as { data: { current: { assets: unknown } } }).data.current
+    expect(current.assets).toEqual({ logoUrl: '/param.png', partnerLogoUrl: 'none' })
+    t.stop()
+  })
+
+  it('two boards of one browser profile keep their own images and do not reload each other', () => {
+    const all = { assets: { logoUrl: 'none', partnerLogoUrl: null, footerImageUrl: null } }
+    const other = { assets: { logoUrl: '/y.png', partnerLogoUrl: null, footerImageUrl: null } }
+    const x = setup('http://board.local/?type=vertical&clientId=x')
+    x.last().on.open()
+    x.push({ clientId: 'x', ...all })
+    const y = setup('http://board.local/?type=vertical&clientId=y')
+    y.last().on.open()
+    y.push({ clientId: 'y', ...other })
+    // each board already shows its own state: the same pushes again change nothing
+    x.push({ clientId: 'x', ...all })
+    y.push({ clientId: 'y', ...other })
+    expect(x.navigations).toHaveLength(1)
+    expect(y.navigations).toHaveLength(1)
+    expect(loadAssets('x')).toEqual({ logoUrl: 'none' })
+    expect(loadAssets('y')).toEqual({ logoUrl: '/y.png' })
+    x.stop()
+    y.stop()
+  })
+
+  it('does not reload when the browser refuses to store the pushed images, or the same push would loop', () => {
+    const t = setup('http://board.local/?type=vertical&clientId=x')
+    t.last().on.open()
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError')
+    })
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    t.push({ clientId: 'x', assets: { logoUrl: '/big.png', partnerLogoUrl: null, footerImageUrl: null } })
+    setItem.mockRestore()
+    warn.mockRestore()
+    expect(t.navigations).toEqual([])
+    t.stop()
+  })
+
+  it('drops the plain-key copy of the images when a board with a clientId stores its own', () => {
+    saveAssets({ footerImageUrl: '/old.png' })
+    const t = setup('http://board.local/?type=vertical&clientId=x')
+    t.last().on.open()
+    t.push({ clientId: 'x', assets: { logoUrl: '/x.png', partnerLogoUrl: null, footerImageUrl: null } })
+    expect(localStorage.getItem('csb-assets')).toBeNull()
+    expect(loadAssets('x')).toEqual({ logoUrl: '/x.png' })
+    t.stop()
+  })
+
   it('changes nothing and does not reload when the page already shows the pushed configuration', () => {
     localStorage.setItem('c123-clientId', 'a')
     const t = setup('http://board.local/?type=ledwall&displayRows=8')
@@ -292,6 +375,35 @@ describe('client channel: club and nation switches', () => {
     const url = new URL(t.navigations[0]!)
     expect(url.searchParams.has('showClub')).toBe(false)
     expect(url.searchParams.has('showNation')).toBe(false)
+    t.stop()
+  })
+})
+
+describe('client channel: a push that carries only images', () => {
+  const IMAGES = { assets: { logoUrl: null, partnerLogoUrl: null, footerImageUrl: null } }
+
+  it('leaves a hand-typed title, club and nation switch in the address, as the server sends nothing else to a board without a record', () => {
+    const t = setup('http://board.local/?server=scoreboard-host%3A27123&type=ledwall&customTitle=Finals&showClub=true&showNation=true')
+    t.last().on.open()
+    t.push(IMAGES)
+    expect(t.navigations).toEqual([])
+    t.stop()
+  })
+
+  it('does not reload a board opened with server=host:port when nothing changed', () => {
+    const t = setup('http://board.local/?server=scoreboard-host:27123')
+    t.last().on.open()
+    t.push(IMAGES)
+    expect(t.navigations).toEqual([])
+    t.stop()
+  })
+
+  it('keeps the hand-typed values when the images change and the board reloads', () => {
+    const t = setup('http://board.local/?customTitle=Finals&showClub=true')
+    t.push({ assets: { logoUrl: 'none', partnerLogoUrl: null, footerImageUrl: null } })
+    const url = new URL(t.navigations[0]!)
+    expect(url.searchParams.get('customTitle')).toBe('Finals')
+    expect(url.searchParams.get('showClub')).toBe('true')
     t.stop()
   })
 })

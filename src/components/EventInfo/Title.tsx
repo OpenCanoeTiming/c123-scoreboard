@@ -10,6 +10,10 @@ interface TitleProps {
   title: TitleView
   /** Whether the component is visible */
   visible?: boolean
+  /** Whether a logo takes the top left; without one the title starts at the left edge */
+  hasLogo?: boolean
+  /** Whether a partner logo takes the top right; without one the title uses that room (LED wall) */
+  hasPartner?: boolean
 }
 
 /**
@@ -31,7 +35,7 @@ interface TitleProps {
  * />
  * ```
  */
-export function Title({ title: titleView, visible = true }: TitleProps) {
+export function Title({ title: titleView, visible = true, hasLogo = true, hasPartner = true }: TitleProps) {
   const { layoutMode } = useLayout()
 
   if (!visible) {
@@ -52,6 +56,8 @@ export function Title({ title: titleView, visible = true }: TitleProps) {
       className={`${styles.title} ${layoutClass}`.trim()}
       data-testid="title"
       data-layout-mode={layoutMode}
+      data-has-logo={hasLogo}
+      data-has-partner={hasPartner}
     >
       <span className={styles.text}>
         {title}

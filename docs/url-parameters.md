@@ -24,9 +24,9 @@ http://[web server]/?server=192.168.1.50:27123&type=ledwall&displayRows=5
 | `customTitle` | text | - | Replaces the event name in the title |
 | `showClub` | `true` | off | Club in the name cell of the results rows |
 | `showNation` | `true` | off | Nation in the name cell of the results rows |
-| `logoUrl` | URL | `assets/logo.svg` | Logo, top left |
-| `partnerLogoUrl` | URL | `assets/partners.png` | Logo, top right |
-| `footerImageUrl` | URL | `assets/footer.png` | Footer banner (vertical layout) |
+| `logoUrl` | URL or `none` | default graphic | Logo, top left |
+| `partnerLogoUrl` | URL or `none` | default graphic | Logo, top right |
+| `footerImageUrl` | URL or `none` | default graphic | Footer banner (vertical layout) |
 
 A value other than the ones listed counts as the default, except `displayRows` (a number outside 3-20 is moved to the nearest end).
 
@@ -133,7 +133,7 @@ Show the club and/or the nation at the right end of the name cell of each result
 ?partnerLogoUrl=https://example.com/sponsor.png
 ```
 
-URLs of the images: relative, or absolute with `http://` or `https://`. A data URI is not accepted in the address, only from the server. An image that the server's admin page has set (it is kept in the browser) wins over the address, and the address wins over the default. To use an address, reset the image on the admin page.
+URLs of the images: relative, or absolute with `http://` or `https://`. `none` leaves that place empty (`?partnerLogoUrl=none`). A data URI is not accepted in the address, only from the server. An image that the server's admin page has set (it is kept in the browser) wins over the address; the address wins over a `none` set on the admin page, and both win over the default graphic. To use an address, return the image to "not set" on the admin page.
 
 ## What the server's push changes
 
@@ -143,10 +143,10 @@ A display that is connected to C123 Server receives its configuration from the a
 |------------|-----------------------|
 | `type`, `displayRows`, `scrollToFinished`, `browseAfterHighlight` | sets the parameter of the same name, if the push has it |
 | `clientId` | sets `clientId` and stores it in the browser |
-| `customTitle`, `showClub`, `showNation` | sets the parameter if the push has it, otherwise removes it from the address |
+| `customTitle`, `showClub`, `showNation` | sets the parameter if the push has it, otherwise removes it from the address; a push that carries nothing but `assets` leaves them alone |
 | `assets` | stored in the browser, not in the address (see `logoUrl`) |
 
-So a `customTitle`, `showClub` or `showNation` typed by hand is removed by the next push that leaves it out. `category`, `server`, `source` and `disableScroll` are never touched. A `ForceRefresh` message from the server only reloads the page.
+So a `customTitle`, `showClub` or `showNation` typed by hand is removed by the next push that has other fields and leaves it out. The push a board without a record receives holds only the three image keys, and it keeps what was typed. `category`, `server`, `source` and `disableScroll` are never touched. A `ForceRefresh` message from the server only reloads the page.
 
 ## Examples
 

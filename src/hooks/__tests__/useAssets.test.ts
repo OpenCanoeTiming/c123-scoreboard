@@ -119,4 +119,36 @@ describe('useAssets', () => {
 
     expect(result.current.logoUrl).toBe(DEFAULT_ASSETS.logoUrl)
   })
+  it('shows nothing (null) where the operator removed the image', () => {
+    saveAssets({ logoUrl: 'none', footerImageUrl: 'none' })
+
+    const { result } = renderHook(() => useAssets())
+
+    expect(result.current.logoUrl).toBeNull()
+    expect(result.current.footerImageUrl).toBeNull()
+    expect(result.current.partnerLogoUrl).toBe(DEFAULT_ASSETS.partnerLogoUrl)
+  })
+
+  it('lets an image in the URL win over a pushed none', () => {
+    saveAssets({ logoUrl: 'none' })
+    Object.defineProperty(window, 'location', {
+      value: { search: '?logoUrl=/url/logo.png' },
+      writable: true,
+    })
+
+    const { result } = renderHook(() => useAssets())
+
+    expect(result.current.logoUrl).toBe('/url/logo.png')
+  })
+
+  it('lets none in the URL empty a place the push left on the default', () => {
+    Object.defineProperty(window, 'location', {
+      value: { search: '?partnerLogoUrl=none' },
+      writable: true,
+    })
+
+    const { result } = renderHook(() => useAssets())
+
+    expect(result.current.partnerLogoUrl).toBeNull()
+  })
 })

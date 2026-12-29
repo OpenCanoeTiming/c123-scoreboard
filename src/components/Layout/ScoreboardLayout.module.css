@@ -2,6 +2,8 @@
 
 .layout {
   display: grid;
+  /* The column never grows past the layout: a wide top bar shrinks its logos instead */
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: var(--header-height) 1fr var(--footer-height);
   min-height: 100vh;
   max-height: 100vh;
@@ -16,6 +18,15 @@
 /* Ledwall mode - no footer */
 .layout[data-layout-mode='ledwall'] {
   grid-template-rows: var(--header-height) 1fr;
+}
+
+/* No footer image: the strip is not drawn and its height goes to the rows */
+.layout:has(> .footer:empty) {
+  grid-template-rows: var(--header-height) 1fr;
+}
+
+.footer:empty {
+  display: none;
 }
 
 .header {

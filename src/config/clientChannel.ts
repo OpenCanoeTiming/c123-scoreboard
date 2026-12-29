@@ -4,7 +4,15 @@
 // then the page loads the new URL. The socket, the page and the Clock are injected.
 import type { Clock, TimerHandle } from '../clock/clock'
 import type { SocketHandlers } from '../transport/transport'
-import { clearAsset, isValidAssetUrl, loadAssets, saveAssets, type AssetConfig } from '../utils/assetStorage'
+import {
+  NO_ASSET,
+  clearAsset,
+  isValidAssetUrl,
+  loadAssets,
+  saveAssets,
+  shownAssets,
+  type AssetConfig,
+} from '../utils/assetStorage'
 
 export type { SocketHandlers }
 
@@ -31,7 +39,7 @@ export type ClientPage = {
 type AssetKey = keyof AssetConfig
 const ASSET_KEYS: readonly AssetKey[] = ['logoUrl', 'partnerLogoUrl', 'footerImageUrl']
 
-/** ConfigPush `data`; a `null` asset resets it to the default. */
+/** ConfigPush `data`; an asset is an image, "none" for nothing, or `null` for the default graphic. */
 export type ConfigPushData = {
   clientId?: string
   type?: 'vertical' | 'ledwall'
@@ -93,8 +101,8 @@ function saveClientId(id: string): void {
 }
 
 /** Stores the pushed assets; true when what is stored changed. */
-function applyAssets(pushed: ConfigPushData['assets']): boolean {
-  const current = loadAssets() ?? {}
+function applyAssets(pushed: ConfigPushData['assets'], clientId: string | null): boolean {
+  const current = loadAssets(clientId) ?? {}
   const next: AssetConfig = { ...current }
   const cleared: AssetKey[] = []
   let changed = false
@@ -106,16 +114,23 @@ function applyAssets(pushed: ConfigPushData['assets']): boolean {
         delete next[key]
         changed = true
       }
-    } else if (value && isValidAssetUrl(value)) {
+    } else if (value && (value === NO_ASSET || isValidAssetUrl(value))) {
       next[key] = value
       if (current[key] !== value) changed = true
     }
   }
   if (changed) {
-    for (const key of cleared) clearAsset(key)
-    if (Object.keys(next).length > 0) saveAssets(next)
+    for (const key of cleared) clearAsset(key, clientId)
+    // A push the browser cannot store would come back unchanged after every reload: not a change
+    if (Object.keys(next).length > 0 && !saveAssets(next, clientId)) return false
   }
   return changed
+}
+
+/** Same parameters, whatever the spelling of the address text (`:` against `%3A`). */
+function sameParameters(a: URL, b: URL): boolean {
+  const pairs = (u: URL) => [...u.searchParams].map(([k, v]) => `${k}=${v}`).join('&')
+  return a.origin + a.pathname + a.hash === b.origin + b.pathname + b.hash && pairs(a) === pairs(b)
 }
 
 /** Starts the channel; returns stop. */
@@ -129,6 +144,9 @@ export function startClientChannel(o: ClientChannelOptions): () => void {
   const sendState = (applied: ConfigPushData) => {
     const params = new URL(o.page.href()).searchParams
     const scroll = params.get('scrollToFinished')
+    // What the board really shows: "none" where nothing, an image, left out where the default graphic
+    const shown = shownAssets(new URL(o.page.href()).search)
+    const reportedAssets = Object.keys(shown).length > 0 ? shown : undefined
     const message = {
       type: 'ClientState',
       timestamp: new Date(o.clock.now()).toISOString(),
@@ -142,13 +160,7 @@ export function startClientChannel(o: ClientChannelOptions): () => void {
           browseAfterHighlight: params.get('browseAfterHighlight') === 'true' || (applied.browseAfterHighlight ?? false),
           showClub: params.get('showClub') === 'true' || (applied.showClub ?? false),
           showNation: params.get('showNation') === 'true' || (applied.showNation ?? false),
-          assets: applied.assets
-            ? {
-                logoUrl: applied.assets.logoUrl || undefined,
-                partnerLogoUrl: applied.assets.partnerLogoUrl || undefined,
-                footerImageUrl: applied.assets.footerImageUrl || undefined,
-              }
-            : undefined,
+          assets: reportedAssets,
         },
         version: o.version,
         capabilities: CAPABILITIES,
@@ -158,26 +170,31 @@ export function startClientChannel(o: ClientChannelOptions): () => void {
   }
 
   const applyConfig = (data: ConfigPushData) => {
-    const assetsChanged = applyAssets(data.assets)
     const url = new URL(o.page.href())
+    // The images belong to the clientId the board will have after this push
+    const assetsChanged = applyAssets(data.assets, data.clientId ?? (url.searchParams.get('clientId') || storedClientId()))
     if (data.clientId !== undefined && data.clientId !== (url.searchParams.get('clientId') || storedClientId())) {
       saveClientId(data.clientId)
       url.searchParams.set('clientId', data.clientId)
     }
     if (data.type !== undefined) url.searchParams.set('type', data.type)
     if (data.displayRows !== undefined) url.searchParams.set('displayRows', String(data.displayRows))
-    // The server leaves unset fields out of the push (CLIENT-CONFIG), so no customTitle means none is wanted
-    if (data.customTitle) url.searchParams.set('customTitle', data.customTitle)
-    else url.searchParams.delete('customTitle')
-    // Likewise for the club and nation switches: unset means the board's default, both off
-    for (const key of ['showClub', 'showNation'] as const) {
-      if (data[key] !== undefined) url.searchParams.set(key, String(data[key]))
-      else url.searchParams.delete(key)
+    // A push of nothing but images (what a board without a record gets) says nothing about these three, so the
+    // values typed into the address stay. Otherwise the server leaves unset fields out of the push, so no
+    // customTitle means none is wanted, and unset club and nation switches mean the board's default, both off.
+    const imagesOnly = Object.keys(data).every((key) => key === 'assets')
+    if (!imagesOnly) {
+      if (data.customTitle) url.searchParams.set('customTitle', data.customTitle)
+      else url.searchParams.delete('customTitle')
+      for (const key of ['showClub', 'showNation'] as const) {
+        if (data[key] !== undefined) url.searchParams.set(key, String(data[key]))
+        else url.searchParams.delete(key)
+      }
     }
     if (data.scrollToFinished !== undefined) url.searchParams.set('scrollToFinished', String(data.scrollToFinished))
     if (data.browseAfterHighlight !== undefined)
       url.searchParams.set('browseAfterHighlight', String(data.browseAfterHighlight))
-    if (url.href !== o.page.href() || assetsChanged) o.page.navigate(url.href)
+    if (!sameParameters(url, new URL(o.page.href())) || assetsChanged) o.page.navigate(url.href)
     sendState(data)
   }
 

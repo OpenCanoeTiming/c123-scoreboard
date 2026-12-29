@@ -10,6 +10,7 @@ import {
   clearAssets,
   getAssetsFromUrlParams,
   DEFAULT_ASSETS,
+  shownAssets,
 } from '../assetStorage'
 
 // Mock localStorage
@@ -37,9 +38,9 @@ describe('assetStorage', () => {
 
   describe('DEFAULT_ASSETS', () => {
     it('should have all required asset URLs', () => {
-      expect(DEFAULT_ASSETS.logoUrl).toBe('assets/logo.svg')
-      expect(DEFAULT_ASSETS.partnerLogoUrl).toBe('assets/partners.png')
-      expect(DEFAULT_ASSETS.footerImageUrl).toBe('assets/footer.png')
+      expect(DEFAULT_ASSETS.logoUrl).toBe('assets/default-logo.svg')
+      expect(DEFAULT_ASSETS.partnerLogoUrl).toBe('assets/default-partner.svg')
+      expect(DEFAULT_ASSETS.footerImageUrl).toBe('assets/default-footer.svg')
     })
   })
 
@@ -222,6 +223,64 @@ describe('assetStorage', () => {
 
       const assets = getAssetsFromUrlParams()
       expect(assets).toEqual({})
+    })
+  })
+  describe('"none" (nothing shown in that place)', () => {
+    it('is stored and loaded beside images, so a reload keeps the place empty', () => {
+      saveAssets({ logoUrl: 'none', footerImageUrl: '/footer.png' })
+      expect(loadAssets()).toEqual({ logoUrl: 'none', footerImageUrl: '/footer.png' })
+    })
+
+    it('is saved on its own', () => {
+      saveAssets({ partnerLogoUrl: 'none' })
+      expect(loadAssets()).toEqual({ partnerLogoUrl: 'none' })
+    })
+
+    it('is accepted in URL params', () => {
+      Object.defineProperty(window, 'location', {
+        value: { search: '?logoUrl=none&footerImageUrl=/footer.png' },
+        writable: true,
+      })
+      expect(getAssetsFromUrlParams()).toEqual({ logoUrl: 'none', footerImageUrl: '/footer.png' })
+    })
+  })
+
+  describe('shownAssets (what the board really shows)', () => {
+    it('leaves out the places that show the default graphic', () => {
+      expect(shownAssets('')).toEqual({})
+    })
+
+    it('ranks a pushed image, then the URL parameter, then a pushed none', () => {
+      saveAssets({ logoUrl: '/pushed.png', partnerLogoUrl: 'none', footerImageUrl: 'none' })
+      expect(shownAssets('?logoUrl=/param.png&partnerLogoUrl=/param.png&footerImageUrl=none')).toEqual({
+        logoUrl: '/pushed.png',
+        partnerLogoUrl: '/param.png',
+        footerImageUrl: 'none',
+      })
+    })
+
+    it('shows nothing for a pushed none when the URL names no image', () => {
+      saveAssets({ logoUrl: 'none' })
+      expect(shownAssets('')).toEqual({ logoUrl: 'none' })
+    })
+  })
+
+  describe('one browser profile, several boards', () => {
+    it('keeps the images of each clientId apart, so boards with different settings cannot overwrite each other', () => {
+      saveAssets({ logoUrl: 'none' }, 'x')
+      saveAssets({ logoUrl: '/y.png', footerImageUrl: 'none' }, 'y')
+      expect(loadAssets('x')).toEqual({ logoUrl: 'none' })
+      expect(loadAssets('y')).toEqual({ logoUrl: '/y.png', footerImageUrl: 'none' })
+      clearAssets('x')
+      expect(loadAssets('x')).toBeNull()
+      expect(loadAssets('y')).not.toBeNull()
+    })
+
+    it('reads the clientId of the page from the URL parameter when none is given', () => {
+      saveAssets({ logoUrl: 'none' }, 'x')
+      saveAssets({ logoUrl: '/y.png' }, 'y')
+      expect(shownAssets('?clientId=x')).toEqual({ logoUrl: 'none' })
+      expect(shownAssets('?clientId=y')).toEqual({ logoUrl: '/y.png' })
     })
   })
 })

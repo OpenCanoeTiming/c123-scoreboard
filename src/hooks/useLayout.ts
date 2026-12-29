@@ -1,5 +1,6 @@
 import { createContext, createElement, useContext, useState, useEffect, useMemo, type ReactNode } from 'react'
 import { useClock } from '@/clock/clockContext'
+import { useAssets } from '@/hooks/useAssets'
 
 /**
  * Layout mode - vertical (portrait TV) or ledwall (wide display)
@@ -280,6 +281,7 @@ export function LayoutProvider({ children }: { children?: ReactNode }) {
 }
 
 function useComputedLayout(enabled: boolean): LayoutConfig {
+  const footerEmpty = useAssets().footerImageUrl === null
   const clock = useClock()
   const [viewport, setViewport] = useState(() => ({
     width: typeof window !== 'undefined' ? window.innerWidth : 1080,
@@ -332,12 +334,14 @@ function useComputedLayout(enabled: boolean): LayoutConfig {
     // Inactive instance (under a LayoutProvider): nothing is computed, the shared value is read instead
     if (!urlParams) return INACTIVE_LAYOUT
     const modeConfig = LAYOUT_CONFIG[layoutMode]
+    // An empty footer is not drawn, so its height belongs to the rows
+    const footerHeight = layoutMode === 'ledwall' || footerEmpty ? 0 : modeConfig.footerHeight
 
     // Calculate available height for results list
     const availableHeight =
       viewport.height -
       modeConfig.headerHeight -
-      modeConfig.footerHeight -
+      footerHeight -
       modeConfig.currentCompetitorHeight
 
     // Use displayRows from URL param if specified, otherwise auto-calculate
@@ -365,14 +369,14 @@ function useComputedLayout(enabled: boolean): LayoutConfig {
       rowHeight,
       showFooter: layoutMode !== 'ledwall',
       headerHeight: modeConfig.headerHeight,
-      footerHeight: layoutMode === 'ledwall' ? 0 : modeConfig.footerHeight,
+      footerHeight,
       fontSizeCategory,
       disableScroll: urlParams.disableScroll,
       displayRows: urlParams.displayRows,
       scrollToFinished: urlParams.scrollToFinished,
       browseAfterHighlight: urlParams.browseAfterHighlight,
     }
-  }, [layoutMode, viewport.width, viewport.height, urlParams])
+  }, [layoutMode, viewport.width, viewport.height, urlParams, footerEmpty])
 
   // Update CSS variables when config changes
   useEffect(() => {
