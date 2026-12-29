@@ -41,7 +41,7 @@ Open in the browser on the source device:
 http://[web server]/ledwall.html?width=768&height=384
 ```
 
-Without a `url` parameter, the wrapper automatically loads the scoreboard from the same server with `?type=ledwall&displayRows=5`. That address has no `server` parameter, so the board searches the network for C123 Server; at a venue use the custom form below and name the server.
+Without a `url` parameter, the wrapper automatically loads the scoreboard from the same server with `?type=ledwall&displayRows=5`. That address has no `server` parameter, so the board tries the last server it found, then only the /24 network of its page address; at a venue use the custom form below and name the server.
 
 ### Custom URL — Scoreboard with Parameters
 

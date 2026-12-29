@@ -27,7 +27,7 @@ c123-xml-tools           standalone browser tools for Canoe123 XML files
 
 ## Features
 
-- **Finds the server by itself** - tries the last server it used, then scans the /24 network of its own page address (nothing when the page is opened by a host name), or takes `?server=host:port` (see [troubleshooting](docs/troubleshooting.md#the-board-does-not-find-the-server) for the limits)
+- **Finds the server by itself** - tries the last server it found, then scans the /24 network of its own page address (nothing when the page is opened by a host name), or takes `?server=host:port` (see [troubleshooting](docs/troubleshooting.md#the-board-does-not-find-the-server) for the limits)
 - **Two layouts** - vertical (portrait TV) and ledwall (wide LED panels), chosen by aspect ratio or `?type=`
 - **Two runs** - the vertical layout shows both run times of a two-run class, as the server states them; the LED wall shows one time per athlete (the result time)
 - **Finish highlight** - scrolls to and highlights the competitor who just finished
@@ -73,7 +73,7 @@ The c123-server installer does not install the board; it is a separate download.
 http://[web server]/ledwall.html?url=http://[web server]/?type=ledwall%26displayRows=8%26server=[c123-server]:27123&width=768&height=384
 ```
 
-Without `url` it loads the board (and searches the network for the server); with `url` it wraps other content (H2R Graphics and similar). Details: [docs/ledwall-wrapper.md](docs/ledwall-wrapper.md).
+Without `url` it loads the board (and, without a `server` parameter, searches only the /24 network of its page address); with `url` it wraps other content (H2R Graphics and similar). Details: [docs/ledwall-wrapper.md](docs/ledwall-wrapper.md).
 
 ## Build from source
 
@@ -85,7 +85,7 @@ npm run dev      # http://localhost:5173
 npm run build    # the folder to serve is dist/
 ```
 
-The development server looks for the server on the network. To point it at one:
+Without `?server=` the board on `localhost` tries the last server it found, then only this machine. For a server on another machine:
 
 ```
 http://localhost:5173/?server=192.168.1.50:27123
