@@ -92,7 +92,7 @@ The ports are in `<state-dir>/state.json`. Then open the board with the server p
 http://localhost:5173/?server=127.0.0.1:<serverPort>
 ```
 
-Without `?server=` the board looks for a server on the network (discovery).
+Without `?server=` the board tries the last server it found, then only the machine itself, because the page is on `localhost`. A server on another machine needs `?server=`.
 
 ### 3. Test changes
 

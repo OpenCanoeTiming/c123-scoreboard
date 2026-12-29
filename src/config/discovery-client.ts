@@ -2,7 +2,7 @@
  * C123 Server Discovery Client
  *
  * Reference implementation for discovering C123 Server on a local network.
- * Copied from c123-server/docs/discovery-client.ts
+ * Kept in this repository; the server only answers `/api/discover`.
  *
  * Usage:
  *   const serverUrl = await discoverC123Server();

@@ -28,7 +28,7 @@ Edit the FullPageOS URL file:
 sudo nano /boot/firmware/fullpageos.txt
 ```
 
-Replace the sample URL with your scoreboard address. Always include `server`, because the board only searches a few networks (see [troubleshooting](troubleshooting.md#the-board-does-not-find-the-server)):
+Replace the sample URL with your scoreboard address. Always include `server`, because without it the board searches only the /24 network of its own page address, and nothing at all when the page is opened by a host name (see [troubleshooting](troubleshooting.md#the-board-does-not-find-the-server)):
 
 ```
 http://[web server]/scoreboard/?server=[c123-server]:27123

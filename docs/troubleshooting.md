@@ -7,7 +7,7 @@ The start screen says "Hledám výsledkový systém..." (looking for the results
 Without `?server=` the board looks, in this order:
 
 1. at the server it found last (kept in the browser);
-2. in the local network, address by address on port **27123** only: only the /24 network of the address the board was loaded from (`127.0.0` for `localhost`; a board loaded from a host name searches nothing). A probe waits 200 ms.
+2. in the local network, address by address on port **27123** only: only the /24 network of the address the board was loaded from. A board loaded from a host name searches nothing. A board loaded from `localhost` searches only its own machine. A probe waits 200 ms.
 
 A server in any other network, or on another port, is never found. For a venue display always give the address: `?server=<laptop>:27123`.
 
