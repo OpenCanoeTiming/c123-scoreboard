@@ -431,7 +431,9 @@ describe("the finisher's rank beside the result in the top row", () => {
   it('the finisher is of another race than the one shown: no rank', () => {
     const b = board('slalom-finish')
     b.steps(4)
-    b.toEnd() // a C1W Standing newer than K1M's is shown now, while the K1M finisher is still on top
+    const finish = b.h.clock.now()
+    b.toEnd()
+    b.advanceTo(finish + FINISHED_GRACE_PERIOD + TICK_PERIOD_MS) // a C1W Standing is shown now, while the K1M finisher is still on top
     const v = b.view()
     expect(v.title.category).toBe('C1W')
     expect(v.featured).toMatchObject({ bib: '2', departing: true, rank: '' })
