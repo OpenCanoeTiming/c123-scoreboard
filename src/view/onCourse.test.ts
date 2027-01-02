@@ -462,7 +462,7 @@ describe("the finisher's rank beside the result in the top row", () => {
     expect(withCombined(b, null, 91)).toMatchObject({ bib: '4', rank: '2.' })
   })
 
-  it('before the finish row of run 2 arrives: the combined result is still the carried run 1, no rank', () => {
+  it('a second run still on course: the combined result is the carried run 1, no rank', () => {
     const b = board('slalom-k1m-best-of-two')
     b.steps(1)
     expect(b.view().featured?.rank ?? '').toBe('')
