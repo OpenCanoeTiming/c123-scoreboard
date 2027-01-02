@@ -66,7 +66,7 @@ export interface ResultRowView {
   /** Gap to the leader as shown, e.g. "+1.23"; empty when none */
   behind: string
   /** Both runs of a best-run race; null when the race shows one result */
-  runs: { first: TimeCellView; second: TimeCellView; better: 1 | 2 | null } | null
+  runs: { first: TimeCellView; second: TimeCellView; better: 1 | 2 | null; combined: number | null } | null
   /** The row of the athlete who just finished */
   highlighted: boolean
   /** The run has finished and judges are still entering its result: the rank, the penalty and the time pulse. */

@@ -95,14 +95,18 @@ function toFeatured(state: StoreState, attempt: Attempt, departing: boolean, pol
 
 /**
  * The finisher's rank, read off its row in the shown results so the two never differ. Nothing when another
- * race is shown or the row holds no time. In a pair the rank is the pair's, by the better run, so it is shown
- * only when the run just finished is the counting one; while that is not known, nothing.
+ * race is shown or the row holds no time. After a second run the rank is the pair's and comes in the same row as
+ * the combined result, so it is shown when that delivered combined result equals the run 2 total shown beside
+ * it, that is, when the rank stands on the result shown. This compares two delivered values for a display
+ * condition; it does not say which run counts, which stays with `countingRun` in the table.
  */
 function finisherRank(finisher: Attempt, shownPhaseId: string | null, rows: ResultRowView[]): Pick<FeaturedRowView, 'rank' | 'rankProvisional'> {
   const none = { rank: '', rankProvisional: false }
   const row = finisher.phaseId === shownPhaseId ? rows.find((r) => r.bib === finisher.bib) : undefined
   if (!row) return none
-  if (row.runs ? row.runs.better !== 2 || row.runs.second.kind !== 'time' : row.result.kind !== 'time') return none
+  if (row.runs) {
+    if (row.runs.second.kind !== 'time' || row.runs.combined === null || seconds(row.runs.combined) !== row.runs.second.text) return none
+  } else if (row.result.kind !== 'time') return none
   return { rank: row.rank, rankProvisional: row.provisional }
 }
 

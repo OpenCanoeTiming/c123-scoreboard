@@ -124,6 +124,7 @@ export function resultRows(
         first: run1 ? outcomeCell(known(run1.outcome), known(run1.underReview) ?? false, policy) : emptyCell('none'),
         second,
         better: known(run2?.countingRun) ?? null,
+        combined: total,
       },
     }
   })
