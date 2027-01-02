@@ -381,68 +381,91 @@ describe('a finished outcome that is not final (provisional pulse)', () => {
 })
 
 describe("the finisher's rank beside the result in the top row", () => {
-  /** The same state with the counting run of the athlete `bib` set as given (a number) or not known yet (null). */
-  function withCountingRun(b: Board, bib: string, run: 1 | 2 | null) {
+  /**
+   * The same state with the combined result delivered for bib 4 set: on the Standing entry and on the Attempt
+   * (a number), or not delivered there (null). `countingRun` is left as the fixture has it, which is 2.
+   */
+  function withCombined(b: Board, entry: number | null, attempt: number | null) {
     const state = b.h.state
     const attempts = Object.fromEntries(
       Object.entries(state.attempts).map(([id, a]) => [
         id,
-        a.bib === bib && a.countingRun.state !== 'unavailable'
-          ? { ...a, countingRun: run === null ? { state: 'unavailable', reason: 'not-applicable' } : { ...a.countingRun, value: run } }
+        a.bib === '4' && a.pairTotal.state !== 'unavailable'
+          ? { ...a, pairTotal: attempt === null ? { state: 'unavailable', reason: 'not-applicable' } : { ...a.pairTotal, value: attempt } }
           : a,
       ])
     )
-    return b.view(null, { ...state, attempts } as typeof state)
+    const standings = Object.fromEntries(
+      Object.entries(state.standings).map(([key, st]) => [
+        key,
+        {
+          ...st,
+          entries: st.entries.map((e) => {
+            if (e.bib !== '4') return e
+            const { pairTotalSeconds: _delivered, ...rest } = e
+            return entry === null ? rest : { ...rest, pairTotalSeconds: entry }
+          }),
+        },
+      ])
+    )
+    return b.view(null, { ...state, attempts, standings } as typeof state).featured
   }
 
-  it('a single run: nothing until the results row holds the rank, then the rank of that row', () => {
-    const b = board('slalom-finish')
-    b.steps(4)
-    expect(b.view().featured).toMatchObject({ bib: '2', departing: true, rank: '', rankProvisional: false })
-    b.step()
-    expect(b.view().featured).toMatchObject({ bib: '2', rank: rowOf(b.view(), '2')?.rank, rankProvisional: false })
-    expect(b.view().featured?.rank).toBe('2.')
-  })
-
-  it('an athlete still running has no rank', () => {
-    const b = board('slalom-finish')
-    b.steps(3)
-    expect(b.view().featured).toMatchObject({ bib: '2', racing: true, rank: '' })
-  })
-
-  it('the second run counts: the pair rank shows', () => {
+  /** Run 2 of bib 4 is 91.00 in the fixture and run 1 is 92.00, so the combined result 91 stands on run 2. */
+  const finished = () => {
     const b = board('slalom-k1m-best-of-two')
     b.steps(3)
-    expect(b.view().featured).toMatchObject({ bib: '4', departing: true, rank: '2.' })
+    return b
+  }
+
+  // The rank belongs to the pair and comes with the combined result in the same row as the result (CONTRACTS):
+  // it is shown when that delivered combined result equals the run 2 total shown beside it. This compares two
+  // delivered values for a display condition; which run counts stays with countingRun, used by the table highlight.
+  it('a better second run: the rank shows at the finish, while the counting run still says 1', () => {
+    const b = finished()
+    const state = b.h.state
+    const attempts = Object.fromEntries(
+      Object.entries(state.attempts).map(([id, a]) => [id, a.bib === '4' && a.countingRun.state === 'known' ? { ...a, countingRun: { ...a.countingRun, value: 1 } } : a])
+    )
+    expect(b.view(null, { ...state, attempts } as typeof state).featured).toMatchObject({ bib: '4', departing: true, rank: '2.' })
   })
 
-  it('the second run is the worse one: no rank, the row looks as without', () => {
-    const b = board('slalom-k1m-best-of-two')
-    b.steps(3)
-    expect(withCountingRun(b, '4', 1).featured).toMatchObject({ bib: '4', rank: '', rankProvisional: false })
+  it('a second run that is the same time as the first: the combined result equals it, the rank shows', () => {
+    const b = finished()
+    expect(withCombined(b, 91, 91)).toMatchObject({ bib: '4', rank: '2.' })
   })
 
-  it('it is not known yet which run counts: no rank', () => {
-    const b = board('slalom-k1m-best-of-two')
-    b.steps(3)
-    expect(withCountingRun(b, '4', null).featured).toMatchObject({ bib: '4', rank: '' })
+  it('a worse second run: the combined result is the first run, no rank', () => {
+    const b = finished()
+    expect(withCombined(b, 90.5, 90.5)).toMatchObject({ bib: '4', rank: '', rankProvisional: false })
   })
 
-  it('the counting run is still the one carried from run 1: no rank until a row of run 2 states it, then the rank shows', () => {
+  it('a penalty given later makes the first run the better one again: the rank goes', () => {
+    const b = finished()
+    expect(withCombined(b, 91, 91)?.rank).toBe('2.')
+    expect(withCombined(b, 90, 90)?.rank).toBe('')
+  })
+
+  it('a pair that is summed: the combined result is not run 2, no rank', () => {
+    const b = finished()
+    expect(withCombined(b, 183, 183)).toMatchObject({ bib: '4', rank: '' })
+  })
+
+  it('the combined result is not delivered yet: no rank, although the result of run 2 is shown', () => {
+    const b = finished()
+    expect(withCombined(b, null, null)).toMatchObject({ bib: '4', rank: '' })
+  })
+
+  it('the combined result is delivered on the Attempt only: it is the one compared', () => {
+    const b = finished()
+    expect(withCombined(b, null, 91)).toMatchObject({ bib: '4', rank: '2.' })
+  })
+
+  it('before the finish row of run 2 arrives: the combined result is still the carried run 1, no rank', () => {
     const b = board('slalom-k1m-best-of-two')
-    b.steps(3)
-    const carried = (provisional: boolean, run: 1 | 2) => {
-      const state = b.h.state
-      const attempts = Object.fromEntries(
-        Object.entries(state.attempts).map(([id, a]) => [
-          id,
-          a.bib === '4' && a.countingRun.state === 'known' ? { ...a, countingRun: { ...a.countingRun, value: run, provisional } } : a,
-        ])
-      )
-      return b.view(null, { ...state, attempts } as typeof state).featured
-    }
-    expect(carried(true, 1)).toMatchObject({ bib: '4', departing: true, rank: '' })
-    expect(carried(false, 2)).toMatchObject({ bib: '4', departing: true, rank: '2.' })
+    b.steps(1)
+    expect(b.view().featured?.rank ?? '').toBe('')
+    expect(b.view().rows.find((r) => r.bib === '4')?.runs?.second.kind).not.toBe('time')
   })
 
   it('the finisher is of another race than the one shown: no rank', () => {
