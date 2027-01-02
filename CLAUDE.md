@@ -43,7 +43,7 @@ The board consumes the on-site contract (CONTRACTS §7) and nothing else: transp
 
 ## Important Rules
 
-1. **Phase choice is the board's** — no "current race" comes from the server; choose from `Phase.status`, `stage`, `programmeOrder`, the on-course set and `Standing.asOf`, and show one Phase at a time, no cycling; `?category=` pins a class (CLIENT-OBLIGATIONS, rendering clients).
+1. **Phase choice is the board's** — no "current race" comes from the server; choose the Phase of the first athlete on course; with nobody on course the one last chosen from the course (memory cleared by a reload); else the newest whole-class standing (`Standing.asOf`, ties by `date` then `programmeOrder`); `Phase.status` and `stage` are not read; show one Phase at a time, no cycling; `?category=` pins a class (CLIENT-OBLIGATIONS, rendering clients).
 2. **One line on `main`** — replaced code is deleted, not kept beside the new. The legacy board is `legacy/2026` (fix-only).
 3. **Render, never interpret** — show what the contract delivers (`status`, `placement`, `Standing`, the on-course set); detect no finish, parse no gate string, merge nothing (ADR-002).
 4. **No direct timers** — `setTimeout`, `setInterval`, `requestAnimationFrame`, `Date.now`, `performance.now` are lint errors in all of `src/` except `src/clock/` and tests; use the `Clock` (CLIENT-OBLIGATIONS L120).

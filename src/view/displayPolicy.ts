@@ -6,7 +6,7 @@
  * Clock and re-evaluated on a tick of `TICK_PERIOD_MS`, so a lifetime ends no later than one period after its deadline (CLIENT-OBLIGATIONS L121).
  *
  * Stated here without a setting, because the board has only one way:
- * - Provisional result: no mark; the row carries the flag.
+ * - Provisional result: no mark; the row carries the flag and its rank, penalty and time pulse.
  * - Under review: `*` at the result, drawn by the components.
  * - Several races at once: one Phase, chosen in `phaseChoice.ts`; `?category=` pins a class.
  * - Featured row: the first of the server's on-course order; the start queue (`at-start`)

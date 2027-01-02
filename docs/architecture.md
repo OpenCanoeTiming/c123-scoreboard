@@ -28,7 +28,7 @@ Everything that depends on time reads it through the injected `Clock` (`src/cloc
 
 ## Phase choice
 
-The contract names no current race. The board chooses the Phase to show from `Phase.status`, the stage, the programme order, the on-course set and `Standing.asOf` (`src/view/phaseChoice.ts`).
+The contract names no current race. The board chooses the Phase to show (`src/view/phaseChoice.ts`): the Phase of the first athlete on course; with nobody on course, the Phase last chosen from the course (kept in memory by `BoardProvider`, cleared by a reload); otherwise the Phase of the newest whole-class standing (`Standing.asOf`), a tie going to the later date and then the later programme order. `Phase.status` and the stage are not read. `?category=` pins a class.
 
 ## Client configuration
 
