@@ -70,7 +70,7 @@ function getUrlParams(): {
  * Main scoreboard content - renders the BoardView
  *
  * Layout-specific behavior for multiple competitors on course:
- * - Both layouts now show only the primary competitor (highest time = current, or departing if just finished)
+ * - Both layouts show only the featured competitor: the latest finisher for a while, else the first in the server's on-course order
  */
 export function ScoreboardContent() {
   const view = useBoardView()
