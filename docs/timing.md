@@ -4,7 +4,7 @@ The lifetimes below are the board's own display policy, defined in `src/view/dis
 
 | Constant | Value | Purpose |
 |----------|-------|---------|
-| `FINISH_DISPLAY_DURATION` | 8000 ms | A finisher stays on top of the board, with his rank beside the result once the results row has it; after a second run only once the server has stated that this run counts, which often takes longer than the 8 s |
+| `FINISH_DISPLAY_DURATION` | 8000 ms | A finisher stays on top of the board, with his rank beside the result once the results row has it; after a second run only when the combined result delivered with the rank equals that run's own total, so a worse second run shows none |
 | `FINISHED_GRACE_PERIOD` | 5000 ms | A finisher still counts as on course (Phase choice) |
 | `HIGHLIGHT_DURATION` | 5000 ms | The finisher's result row is highlighted |
 | `DEPARTING_TIMEOUT` | 3000 ms | An athlete whose run ends in a mark stays on the row as departing |
