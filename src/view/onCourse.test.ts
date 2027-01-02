@@ -402,7 +402,8 @@ describe("the finisher's rank beside the result in the top row", () => {
           ...st,
           entries: st.entries.map((e) => {
             if (e.bib !== '4') return e
-            const { pairTotalSeconds: _delivered, ...rest } = e
+            const rest: Partial<typeof e> = { ...e }
+            delete rest.pairTotalSeconds
             return entry === null ? rest : { ...rest, pairTotalSeconds: entry }
           }),
         },
