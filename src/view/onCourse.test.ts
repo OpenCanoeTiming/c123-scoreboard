@@ -377,3 +377,61 @@ describe('a finished outcome that is not final (provisional pulse)', () => {
     expect(withProvisionalOutcome(b, '2').featured).toMatchObject({ bib: '2', racing: true, provisional: false })
   })
 })
+
+describe("the finisher's rank beside the result in the top row", () => {
+  /** The same state with the counting run of the athlete `bib` set as given (a number) or not known yet (null). */
+  function withCountingRun(b: Board, bib: string, run: 1 | 2 | null) {
+    const state = b.h.state
+    const attempts = Object.fromEntries(
+      Object.entries(state.attempts).map(([id, a]) => [
+        id,
+        a.bib === bib && a.countingRun.state !== 'unavailable'
+          ? { ...a, countingRun: run === null ? { state: 'unavailable', reason: 'not-applicable' } : { ...a.countingRun, value: run } }
+          : a,
+      ])
+    )
+    return b.view(null, { ...state, attempts } as typeof state)
+  }
+
+  it('a single run: nothing until the results row holds the rank, then the rank of that row', () => {
+    const b = board('slalom-finish')
+    b.steps(4)
+    expect(b.view().featured).toMatchObject({ bib: '2', departing: true, rank: '', rankProvisional: false })
+    b.step()
+    expect(b.view().featured).toMatchObject({ bib: '2', rank: rowOf(b.view(), '2')?.rank, rankProvisional: false })
+    expect(b.view().featured?.rank).toBe('2.')
+  })
+
+  it('an athlete still running has no rank', () => {
+    const b = board('slalom-finish')
+    b.steps(3)
+    expect(b.view().featured).toMatchObject({ bib: '2', racing: true, rank: '' })
+  })
+
+  it('the second run counts: the pair rank shows', () => {
+    const b = board('slalom-k1m-best-of-two')
+    b.steps(3)
+    expect(b.view().featured).toMatchObject({ bib: '4', departing: true, rank: '2.' })
+  })
+
+  it('the second run is the worse one: no rank, the row looks as without', () => {
+    const b = board('slalom-k1m-best-of-two')
+    b.steps(3)
+    expect(withCountingRun(b, '4', 1).featured).toMatchObject({ bib: '4', rank: '', rankProvisional: false })
+  })
+
+  it('it is not known yet which run counts: no rank', () => {
+    const b = board('slalom-k1m-best-of-two')
+    b.steps(3)
+    expect(withCountingRun(b, '4', null).featured).toMatchObject({ bib: '4', rank: '' })
+  })
+
+  it('the finisher is of another race than the one shown: no rank', () => {
+    const b = board('slalom-finish')
+    b.steps(5)
+    b.toEnd() // a C1W Standing newer than K1M's is shown now, while the K1M finisher is still on top
+    const v = b.view()
+    expect(v.title.category).toBe('C1W')
+    expect(v.featured).toMatchObject({ bib: '2', departing: true, rank: '' })
+  })
+})
