@@ -93,6 +93,8 @@ describe('a finish (slalom-finish)', () => {
       racing: true,
       departing: false,
       provisional: false,
+      rank: '',
+      rankProvisional: false,
     })
     expect(b.view().resultsScroll).toEqual({ highlightBib: null, someoneRacing: true })
   })
@@ -375,5 +377,106 @@ describe('a finished outcome that is not final (provisional pulse)', () => {
     const b = board('slalom-finish')
     b.steps(3)
     expect(withProvisionalOutcome(b, '2').featured).toMatchObject({ bib: '2', racing: true, provisional: false })
+  })
+})
+
+describe("the finisher's rank beside the result in the top row", () => {
+  /**
+   * The same state with the combined result delivered for bib 4 set: on the Standing entry and on the Attempt
+   * (a number), or not delivered there (null). `countingRun` is left as the fixture has it, which is 2.
+   */
+  function withCombined(b: Board, entry: number | null, attempt: number | null) {
+    const state = b.h.state
+    const attempts = Object.fromEntries(
+      Object.entries(state.attempts).map(([id, a]) => [
+        id,
+        a.bib === '4' && a.pairTotal.state !== 'unavailable'
+          ? { ...a, pairTotal: attempt === null ? { state: 'unavailable', reason: 'not-applicable' } : { ...a.pairTotal, value: attempt } }
+          : a,
+      ])
+    )
+    const standings = Object.fromEntries(
+      Object.entries(state.standings).map(([key, st]) => [
+        key,
+        {
+          ...st,
+          entries: st.entries.map((e) => {
+            if (e.bib !== '4') return e
+            const rest: Partial<typeof e> = { ...e }
+            delete rest.pairTotalSeconds
+            return entry === null ? rest : { ...rest, pairTotalSeconds: entry }
+          }),
+        },
+      ])
+    )
+    return b.view(null, { ...state, attempts, standings } as typeof state).featured
+  }
+
+  /** Run 2 of bib 4 is 91.00 in the fixture and run 1 is 92.00, so the combined result 91 stands on run 2. */
+  const finished = () => {
+    const b = board('slalom-k1m-best-of-two')
+    b.steps(3)
+    return b
+  }
+
+  // The rank belongs to the pair and comes with the combined result in the same row as the result (CONTRACTS):
+  // it is shown when that delivered combined result equals the run 2 total shown beside it. This compares two
+  // delivered values for a display condition; which run counts stays with countingRun, used by the table highlight.
+  it('a better second run: the rank shows at the finish, while the counting run still says 1', () => {
+    const b = finished()
+    const state = b.h.state
+    const attempts = Object.fromEntries(
+      Object.entries(state.attempts).map(([id, a]) => [id, a.bib === '4' && a.countingRun.state === 'known' ? { ...a, countingRun: { ...a.countingRun, value: 1 } } : a])
+    )
+    expect(b.view(null, { ...state, attempts } as typeof state).featured).toMatchObject({ bib: '4', departing: true, rank: '2.' })
+  })
+
+  it('a second run that is the same time as the first: the combined result equals it, the rank shows', () => {
+    const b = finished()
+    expect(withCombined(b, 91, 91)).toMatchObject({ bib: '4', rank: '2.' })
+  })
+
+  it('a worse second run: the combined result is the first run, no rank', () => {
+    const b = finished()
+    expect(withCombined(b, 90.5, 90.5)).toMatchObject({ bib: '4', rank: '', rankProvisional: false })
+  })
+
+  it('a penalty given later makes the first run the better one again: the rank goes', () => {
+    const b = finished()
+    expect(withCombined(b, 91, 91)?.rank).toBe('2.')
+    expect(withCombined(b, 90, 90)?.rank).toBe('')
+  })
+
+  it('a pair that is summed: the combined result is not run 2, no rank', () => {
+    const b = finished()
+    expect(withCombined(b, 183, 183)).toMatchObject({ bib: '4', rank: '' })
+  })
+
+  it('the combined result is not delivered yet: no rank, although the result of run 2 is shown', () => {
+    const b = finished()
+    expect(withCombined(b, null, null)).toMatchObject({ bib: '4', rank: '' })
+  })
+
+  it('the combined result is delivered on the Attempt only: it is the one compared', () => {
+    const b = finished()
+    expect(withCombined(b, null, 91)).toMatchObject({ bib: '4', rank: '2.' })
+  })
+
+  it('a second run still on course: the combined result is the carried run 1, no rank', () => {
+    const b = board('slalom-k1m-best-of-two')
+    b.steps(1)
+    expect(b.view().featured?.rank ?? '').toBe('')
+    expect(b.view().rows.find((r) => r.bib === '4')?.runs?.second.kind).not.toBe('time')
+  })
+
+  it('the finisher is of another race than the one shown: no rank', () => {
+    const b = board('slalom-finish')
+    b.steps(4)
+    const finish = b.h.clock.now()
+    b.toEnd()
+    b.advanceTo(finish + FINISHED_GRACE_PERIOD + TICK_PERIOD_MS) // a C1W Standing is shown now, while the K1M finisher is still on top
+    const v = b.view()
+    expect(v.title.category).toBe('C1W')
+    expect(v.featured).toMatchObject({ bib: '2', departing: true, rank: '' })
   })
 })

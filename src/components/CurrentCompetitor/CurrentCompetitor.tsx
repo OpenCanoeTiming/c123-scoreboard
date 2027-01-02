@@ -48,7 +48,7 @@ export function CurrentCompetitor({
   useGateMarksFit(
     rowRef,
     competitor
-      ? `${competitor.bib} ${competitor.gatePenalties.map((g) => g.gate).join(',')} ${competitor.penalty} ${competitor.time} ${layoutMode}`
+      ? `${competitor.bib} ${competitor.gatePenalties.map((g) => g.gate).join(',')} ${competitor.penalty} ${competitor.time} ${competitor.rank} ${layoutMode}`
       : ''
   )
 
@@ -60,6 +60,10 @@ export function CurrentCompetitor({
   const isDeparting = competitor.departing
   const pulse = competitor.provisional ? ' provisional-pulse' : ''
 
+  const rankCell = competitor.rank ? (
+    <div className={styles.rank + (competitor.rankProvisional ? ' provisional-pulse' : '')}>{competitor.rank}</div>
+  ) : null
+
   // Container classes
   const containerClasses = `${styles.container} ${styles[layoutMode]}${!visible ? ` ${styles.hidden}` : ''}${isDeparting ? ` ${styles.departing}` : ''}`
 
@@ -67,7 +71,7 @@ export function CurrentCompetitor({
   return (
     <div className={containerClasses} data-testid="oncourse">
       {/* Single row layout matching original v1 */}
-      <div ref={rowRef} className={`${styles.row} ${styles[layoutMode]}`}>
+      <div ref={rowRef} className={`${styles.row} ${styles[layoutMode]}${competitor.rank ? ` ${styles.withRank}` : ''}`}>
         {/* Running indicator - pulsing yellow triangle */}
         <span className={styles.runningIndicator}>&#9658;</span>
 
@@ -76,6 +80,9 @@ export function CurrentCompetitor({
 
         {/* Name */}
         <div className={styles.name}>{competitor.name}</div>
+
+        {/* The finisher's rank, next to the result */}
+        {rankCell}
 
         {/* Gate penalties + total penalty */}
         <div className={styles.gatesContainer}>

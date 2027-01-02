@@ -318,6 +318,32 @@ describe('CurrentCompetitor', () => {
     })
   })
 
+  describe("the finisher's rank", () => {
+    it('stands between the name and the gate marks', () => {
+      render(<CurrentCompetitor competitor={featuredRow({ name: 'NOVAK Jiri', rank: '3.', gatePenalties: [touch(2)] })} />)
+
+      const name = screen.getByText('NOVAK Jiri')
+      const rank = screen.getByText('3.')
+      const gates = screen.getByTestId('oncourse').querySelector('[class*="gatesContainer"]')
+      expect(name.compareDocumentPosition(rank) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect(rank.compareDocumentPosition(gates!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    })
+
+    it('pulses while the rank is not final, as in the results table', () => {
+      render(<CurrentCompetitor competitor={featuredRow({ rank: '3.', rankProvisional: true })} />)
+
+      expect(hasClassContaining(screen.getByText('3.'), 'provisional-pulse')).toBe(true)
+    })
+
+    it('does not pulse when final, and is absent without a rank', () => {
+      const { rerender } = render(<CurrentCompetitor competitor={featuredRow({ rank: '3.' })} />)
+      expect(hasClassContaining(screen.getByText('3.'), 'provisional-pulse')).toBe(false)
+
+      rerender(<CurrentCompetitor competitor={featuredRow({ rank: '' })} />)
+      expect(screen.getByTestId('oncourse').querySelector('[class*="rank"]')).toBeNull()
+    })
+  })
+
   describe('edge cases', () => {
     it('handles competitor with empty name', () => {
       const competitor = featuredRow({ name: '' })

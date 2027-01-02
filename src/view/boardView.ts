@@ -66,7 +66,7 @@ export interface ResultRowView {
   /** Gap to the leader as shown, e.g. "+1.23"; empty when none */
   behind: string
   /** Both runs of a best-run race; null when the race shows one result */
-  runs: { first: TimeCellView; second: TimeCellView; better: 1 | 2 | null } | null
+  runs: { first: TimeCellView; second: TimeCellView; better: 1 | 2 | null; combined: number | null } | null
   /** The row of the athlete who just finished */
   highlighted: boolean
   /** The run has finished and judges are still entering its result: the rank, the penalty and the time pulse. */
@@ -93,6 +93,10 @@ export interface FeaturedRowView extends OnCourseRowView {
   departing: boolean
   /** A finished outcome that is not final yet: its penalty and time pulse. Never true while the athlete runs. */
   provisional: boolean
+  /** The finisher's rank exactly as its row in the shown results has it, e.g. "10."; empty while the athlete runs, before the rank of this run has arrived, and when the finisher's race is not the one shown */
+  rank: string
+  /** That rank is not final yet: it pulses, as in the results row */
+  rankProvisional: boolean
 }
 
 /** Which parts of the board are shown. */

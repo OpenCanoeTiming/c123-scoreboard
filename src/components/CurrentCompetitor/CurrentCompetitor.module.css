@@ -259,6 +259,31 @@
   gap: 2px;
 }
 
+/* === FINISHER'S RANK: between the name and the result === */
+.rank {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.row.vertical.withRank {
+  grid-template-columns: calc(3ch + 24px) minmax(160px, 1fr) max-content max-content 160px;
+}
+
+.row.ledwall.withRank {
+  grid-template-columns: calc(3ch + 24px) minmax(170px, 1fr) max-content max-content 100px 45px;
+}
+
+.row.withRank > .rank {
+  padding: 0 5px;
+  font-weight: 700;
+}
+
+/* The rank uses the room the container otherwise keeps empty beside the sum */
+.row.withRank > .gatesContainer {
+  min-width: 0;
+}
+
 /* New competitor animation */
 @keyframes newCompetitorHighlight {
   0%,
