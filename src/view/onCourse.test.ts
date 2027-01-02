@@ -428,6 +428,23 @@ describe("the finisher's rank beside the result in the top row", () => {
     expect(withCountingRun(b, '4', null).featured).toMatchObject({ bib: '4', rank: '' })
   })
 
+  it('the counting run is still the one carried from run 1: no rank until a row of run 2 states it, then the rank shows', () => {
+    const b = board('slalom-k1m-best-of-two')
+    b.steps(3)
+    const carried = (provisional: boolean, run: 1 | 2) => {
+      const state = b.h.state
+      const attempts = Object.fromEntries(
+        Object.entries(state.attempts).map(([id, a]) => [
+          id,
+          a.bib === '4' && a.countingRun.state === 'known' ? { ...a, countingRun: { ...a.countingRun, value: run, provisional } } : a,
+        ])
+      )
+      return b.view(null, { ...state, attempts } as typeof state).featured
+    }
+    expect(carried(true, 1)).toMatchObject({ bib: '4', departing: true, rank: '' })
+    expect(carried(false, 2)).toMatchObject({ bib: '4', departing: true, rank: '2.' })
+  })
+
   it('the finisher is of another race than the one shown: no rank', () => {
     const b = board('slalom-finish')
     b.steps(4)
