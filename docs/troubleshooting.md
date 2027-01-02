@@ -28,7 +28,7 @@ The board expects a message from the server every 10 seconds and counts 20 secon
 
 ## Results do not show
 
-- The board shows one Phase, chosen from the Phase status, the stage, the programme order, the on-course set and the time of the last whole-class standing (`src/view/phaseChoice.ts`). `?category=` pins a class; the value is the exact class id, upper case as the server states it.
+- The board shows one Phase (`src/view/phaseChoice.ts`), chosen in this order: the Phase of the first athlete on course; with nobody on course, the Phase last chosen from the course (the board remembers it, so a finished race stays until the next race's first start; a reload clears the memory); otherwise the Phase of the newest whole-class standing, a tie going to the later date and then the later programme order. `Phase.status` and the stage are not read. `?category=` pins a class (only its Phases are candidates); the value is the exact class id, upper case as the server states it.
 - Reproduce with a synthetic fixture (`?source=fixture&fixture=<id>`) to tell a display problem from a data problem.
 
 ## The results do not scroll
