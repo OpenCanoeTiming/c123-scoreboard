@@ -10,7 +10,7 @@
  */
 import type { Attempt, Observed, Outcome, Phase, Standing, StandingEntry } from '@opencanoetiming/c123-contract'
 import type { StoreState } from '../store/store'
-import { formatName } from '../utils/formatName'
+import { crewSurnames, formatName } from '../utils/formatName'
 import { clubCell, type ClubSwitches } from './clubCell'
 import type { ResultRowView, TimeCellView } from './boardView'
 import { classifyPenalty, type DisplayPolicy } from './displayPolicy'
@@ -81,10 +81,11 @@ function baseRow(
   shown: Map<string, Attempt>
 ): ResultRowView {
   const entry = state.entries[e.entryId]
+  const name = known(entry?.displayName)
   return {
     bib: e.bib,
     rank: e.rank === null ? '' : `${e.rank}.`,
-    name: formatName(known(state.entries[e.entryId]?.displayName)),
+    name: crewSurnames(name, known(entry?.members), known(entry?.isTeam)) ?? formatName(name),
     club: clubCell(known(entry?.club) ?? '', known(entry?.nation) ?? '', club),
     qualified: known(shown.get(e.entryId)?.qualified) === true,
     result,

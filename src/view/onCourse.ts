@@ -21,6 +21,7 @@ import { formatName } from '../utils/formatName'
 import type { FeaturedRowView, GatePenaltyView } from './boardView'
 import type { DisplayPolicy } from './displayPolicy'
 import { isMark, statusOf, within, type Lifetimes } from './lifetimes'
+import { crewSurnames } from '../utils/formatName'
 
 function known<T>(field: Observed<T> | undefined): T | null {
   return field?.state === 'known' ? field.value : null
@@ -78,9 +79,11 @@ function toFeatured(state: StoreState, attempt: Attempt, departing: boolean, pol
     outcome?.kind === 'running' ? asDelivered(withPenalty(outcome.elapsedSeconds, outcome.penaltySeconds)) : outcome?.kind === 'duration' ? seconds(outcome.totalSeconds) : ''
   const pen = outcome?.kind === 'running' || outcome?.kind === 'duration' ? outcome.penaltySeconds : 0
   const entryId = known(attempt.entry)?.entryId
+  const entry = entryId ? state.entries[entryId] : undefined
+  const name = known(entry?.displayName)
   return {
     bib: attempt.bib,
-    name: formatName(entryId ? known(state.entries[entryId]?.displayName) : null),
+    name: crewSurnames(name, known(entry?.members), known(entry?.isTeam)) ?? formatName(name),
     gatePenalties: gatePenalties(known(attempt.gates), policy),
     penalty: String(pen),
     hasPenalty: pen > 0,
