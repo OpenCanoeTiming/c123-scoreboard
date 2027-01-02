@@ -62,3 +62,32 @@ function truncateName(name: string): string {
   // No good word boundary, just truncate
   return name.slice(0, MAX_NAME_LENGTH - 1).trim() + '…'
 }
+
+/** The surname of one half of a crew name, "FAMILY Given": its leading words in capitals, else the whole half. */
+function surnameOf(half: string): string {
+  const words = half.trim().split(/\s+/)
+  const firstGiven = words.findIndex((w) => w !== w.toUpperCase())
+  return firstGiven > 0 ? words.slice(0, firstGiven).join(' ') : words.join(' ')
+}
+
+/**
+ * A two-person crew is drawn by its two surnames, "INDRUCHOVÁ/KUDĚJ", whatever the length: the stylesheet ends
+ * what is still too wide. The surnames come from the members when there are two, otherwise from the name split
+ * at "/". Nothing for a team, a single boat, a member without a family name or a name that does not split in two:
+ * the caller then shows the whole name as `formatName` has it.
+ */
+export function crewSurnames(
+  name: string | null | undefined,
+  members: readonly { familyName?: string }[] | null | undefined,
+  isTeam: boolean | null | undefined
+): string | null {
+  if (isTeam === true) return null
+  let surnames: string[]
+  if (members?.length === 2) {
+    surnames = members.map((m) => m.familyName?.trim() ?? '')
+  } else {
+    const halves = name?.split('/') ?? []
+    surnames = halves.length === 2 ? halves.map(surnameOf) : []
+  }
+  return surnames.length === 2 && surnames.every(Boolean) ? surnames.join('/') : null
+}

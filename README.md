@@ -40,6 +40,8 @@ Vertical layout: the title (event, class, run), the competitor on course (bib, n
 
 LED-wall layout: the same title and on-course row, and a results list with rank, bib, name and one time. It has no penalty column, no time-behind column, no second run and no footer.
 
+A two-person crew (C2) is shown by its two surnames, `INDRUCHOVÁ/KUDĚJ`, in the results and in the on-course row, in both layouts, taken from the crew's members (from the name split at `/` while the members are not known). A surname that is still too wide ends with an ellipsis. Single boats and teams show the name as delivered, cut at 25 characters.
+
 ### What the marks mean
 
 | Mark | Meaning |
