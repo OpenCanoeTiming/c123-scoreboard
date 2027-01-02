@@ -60,7 +60,7 @@ export function selectBoardView(
     title,
     dayTime: '',
     visibility: policy.visibility,
-    featured: featuredRow(state, onCourse, lifetimes, policy, now, options.category ?? null),
+    featured: featuredRow(state, onCourse, lifetimes, policy, now, options.category ?? null, { phaseId: phase?.phaseId ?? null, rows }),
     rows,
     resultsScroll: {
       highlightBib: rows.some((r) => r.highlighted) ? highlight : null,

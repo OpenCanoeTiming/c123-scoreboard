@@ -18,7 +18,7 @@
 import type { Attempt, Gate, Observed } from '@opencanoetiming/c123-contract'
 import type { StoreState } from '../store/store'
 import { formatName } from '../utils/formatName'
-import type { FeaturedRowView, GatePenaltyView } from './boardView'
+import type { FeaturedRowView, GatePenaltyView, ResultRowView } from './boardView'
 import type { DisplayPolicy } from './displayPolicy'
 import { isMark, statusOf, within, type Lifetimes } from './lifetimes'
 
@@ -88,7 +88,22 @@ function toFeatured(state: StoreState, attempt: Attempt, departing: boolean, pol
     racing: isRunning(attempt),
     departing,
     provisional: attempt.outcome.state === 'known' && attempt.outcome.value.kind === 'duration' && attempt.outcome.provisional,
+    rank: '',
+    rankProvisional: false,
   }
+}
+
+/**
+ * The finisher's rank, read off its row in the shown results so the two never differ. Nothing when another
+ * race is shown or the row holds no time. In a pair the rank is the pair's, by the better run, so it is shown
+ * only when the run just finished is the counting one; while that is not known, nothing.
+ */
+function finisherRank(finisher: Attempt, shownPhaseId: string | null, rows: ResultRowView[]): Pick<FeaturedRowView, 'rank' | 'rankProvisional'> {
+  const none = { rank: '', rankProvisional: false }
+  const row = finisher.phaseId === shownPhaseId ? rows.find((r) => r.bib === finisher.bib) : undefined
+  if (!row) return none
+  if (row.runs ? row.runs.better !== 2 || row.runs.second.kind !== 'time' : row.result.kind !== 'time') return none
+  return { rank: row.rank, rankProvisional: row.provisional }
 }
 
 export function featuredRow(
@@ -97,12 +112,13 @@ export function featuredRow(
   lifetimes: Lifetimes,
   policy: DisplayPolicy,
   now: number,
-  category: string | null = null
+  category: string | null = null,
+  shown: { phaseId: string | null; rows: ResultRowView[] } = { phaseId: null, rows: [] }
 ): FeaturedRowView | null {
   const finisher = within(lifetimes.finishedAt, policy.lifetimes.finishDisplayMs, now)
     .map((id) => state.attempts[id])
     .find((a) => !!a && inCategory(state, category, a))
-  if (finisher) return toFeatured(state, finisher, true, policy)
+  if (finisher) return { ...toFeatured(state, finisher, true, policy), ...finisherRank(finisher, shown.phaseId, shown.rows) }
 
   const first = onCourse.find((a) => !runEnded(a))
   if (first) return toFeatured(state, first, false, policy)

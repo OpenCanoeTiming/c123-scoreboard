@@ -93,6 +93,10 @@ export interface FeaturedRowView extends OnCourseRowView {
   departing: boolean
   /** A finished outcome that is not final yet: its penalty and time pulse. Never true while the athlete runs. */
   provisional: boolean
+  /** The finisher's rank exactly as its row in the shown results has it, e.g. "10."; empty while the athlete runs, before the rank of this run has arrived, and when the finisher's race is not the one shown */
+  rank: string
+  /** That rank is not final yet: it pulses, as in the results row */
+  rankProvisional: boolean
 }
 
 /** Which parts of the board are shown. */
