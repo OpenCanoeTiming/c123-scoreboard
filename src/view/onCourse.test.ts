@@ -93,6 +93,8 @@ describe('a finish (slalom-finish)', () => {
       racing: true,
       departing: false,
       provisional: false,
+      rank: '',
+      rankProvisional: false,
     })
     expect(b.view().resultsScroll).toEqual({ highlightBib: null, someoneRacing: true })
   })
@@ -428,7 +430,7 @@ describe("the finisher's rank beside the result in the top row", () => {
 
   it('the finisher is of another race than the one shown: no rank', () => {
     const b = board('slalom-finish')
-    b.steps(5)
+    b.steps(4)
     b.toEnd() // a C1W Standing newer than K1M's is shown now, while the K1M finisher is still on top
     const v = b.view()
     expect(v.title.category).toBe('C1W')
