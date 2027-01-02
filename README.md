@@ -51,7 +51,7 @@ LED-wall layout: the same title and on-course row, and a results list with rank,
 | `-` in a time cell | a run without a time yet; a row with no run at all has an empty cell |
 | ► pulsing, yellow time | the competitor is on course; the time is shown as delivered, not counted locally |
 | numbers beside the on-course name | gates with a penalty, coloured for a touch (2 s) or a miss (50 s); all of them are hidden together when they do not fit |
-| rank between the on-course name and the gate marks | the athlete has just finished and stays on top; the rank is the one of his row in the results. After a second run it shows only when that run is the better one. It pulses while provisional |
+| rank between the on-course name and the gate marks | the athlete has just finished and stays on top; the rank is the one of his row in the results. After a second run it shows only when that run is the better one, and only once the server states which run counts: that comes with a later message than the result, typically 15 to 25 s after the finish on recordings, so the rank often appears late or, when the finisher has already left the top, not at all. It pulses while provisional |
 | dot in the top right corner | connection: green live, yellow pulsing connecting or reconnecting |
 | whole board dark | no data for about a minute: see [troubleshooting](docs/troubleshooting.md#the-board-is-dark) |
 
